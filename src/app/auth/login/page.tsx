@@ -258,6 +258,22 @@ function LoginForm() {
             </div>
           )}
 
+          {/* Northem Suite: studios on the Northem portal open every app with one account. */}
+          {process.env.NEXT_PUBLIC_NORTHEM_LOGIN === '1' && (
+            <a
+              href={`/auth/partner/northem?next=${encodeURIComponent(redirect)}`}
+              className="mt-4 w-full flex items-center justify-center gap-3 py-3 px-4 rounded font-medium text-sm transition-all duration-200"
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'white' }}
+            >
+              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                <path d="M12 4.5 14.2 12 12 19.5 9.8 12z" fill="#FF5F1F" />
+                <path d="M12 4.5 14.2 12H9.8z" fill="currentColor" />
+              </svg>
+              Continue with Northem
+            </a>
+          )}
+
           <div
             className="mt-8 pt-6 text-center"
             style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}
