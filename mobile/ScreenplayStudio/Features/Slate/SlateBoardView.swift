@@ -11,27 +11,42 @@ struct SlateBoardView: View {
     @ObservedObject var model: SlateViewModel
     let onClose: () -> Void
 
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-
-    private var isLandscape: Bool { verticalSizeClass == .compact }
-
     var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
+        GeometryReader { geometry in
+            // Laid out by the shape it's given, not the size class: an iPad
+            // held sideways gets the landscape board too.
+            let landscape = geometry.size.width > geometry.size.height
+            let scale = min(2.2, max(0.85, min(geometry.size.width, geometry.size.height) / 390))
+            ZStack {
+                Color.black
 
-            board
-                .rotationEffect(.degrees(model.isTailMode ? 180 : 0))
-                .animation(.easeInOut(duration: 0.35), value: model.isTailMode)
+                board(landscape: landscape, scale: scale)
+                    .rotationEffect(.degrees(model.isTailMode ? 180 : 0))
+                    .animation(.easeInOut(duration: 0.35), value: model.isTailMode)
+                    .padding(.top, geometry.safeAreaInsets.top)
+                    .padding(.leading, geometry.safeAreaInsets.leading)
+                    .padding(.trailing, geometry.safeAreaInsets.trailing)
 
-            controls
+                controls
+                    .padding(.bottom, geometry.safeAreaInsets.bottom)
+                    .padding(.leading, geometry.safeAreaInsets.leading)
+                    .padding(.trailing, geometry.safeAreaInsets.trailing)
 
-            // The sync flash: one displayed frame of white over everything.
-            if model.isFlashing {
-                Color.white.ignoresSafeArea().allowsHitTesting(false)
+                // The sync flash: one displayed frame of white over everything.
+                if model.isFlashing {
+                    Color.white.allowsHitTesting(false)
+                }
             }
+            .ignoresSafeArea()
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
+        .background {
+            Button("Close board") { onClose() }
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
         .onAppear {
             ScreenBrightness.boost()
             UIApplication.shared.isIdleTimerDisabled = true
@@ -51,34 +66,42 @@ struct SlateBoardView: View {
 
     // MARK: - Board
 
-    private var board: some View {
+    private func board(landscape: Bool, scale: CGFloat) -> some View {
         VStack(spacing: 0) {
             BoardSticks(isClosed: model.sticksClosed || model.state.kind == .mos)
-                .frame(height: isLandscape ? 54 : 72)
+                .frame(height: (landscape ? 50 : 66) * min(scale, 1.6))
 
             Group {
-                if isLandscape {
-                    HStack(alignment: .top, spacing: 14) {
-                        fields
-                        VStack(spacing: 12) {
-                            timecode
-                            takeBlock
+                if landscape {
+                    HStack(alignment: .top, spacing: 14 * scale) {
+                        fields(scale: scale)
+                        VStack(spacing: 12 * scale) {
+                            timecode(scale: scale)
+                            takeBlock(scale: scale)
                         }
-                        .frame(maxWidth: 360)
+                        .frame(maxWidth: 380 * scale)
                     }
                 } else {
-                    VStack(spacing: 12) {
-                        timecode
-                        takeBlock
-                        fields
+                    VStack(spacing: 12 * scale) {
+                        timecode(scale: scale)
+                        takeBlock(scale: scale)
+                        fields(scale: scale)
                     }
                 }
             }
-            .padding(14)
+            .padding(14 * min(scale, 1.4))
             .frame(maxHeight: .infinity, alignment: .top)
             .background(Color(hex: 0x0B0B0F))
+            .overlay(alignment: .bottomTrailing) {
+                // The production company's mark, as printed on a real board.
+                Text(Theme.isNorthem ? "NORTHEM PRODUCTIONS" : "SCREENPLAY STUDIO")
+                    .font(.system(size: 9 * scale, weight: .bold, design: .monospaced))
+                    .tracking(1.6)
+                    .foregroundStyle(Theme.isNorthem ? Color(hex: 0xE0B84B).opacity(0.7) : Color.white.opacity(0.25))
+                    .padding(10)
+            }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.isNorthem ? 4 : 12, style: .continuous))
         // The board itself is the clap target while it's waiting for one —
         // not the margin around the controls below it.
         .contentShape(.rect)
@@ -94,49 +117,51 @@ struct SlateBoardView: View {
         .padding(.bottom, 84)
     }
 
-    private var timecode: some View {
+    private func timecode(scale: CGFloat) -> some View {
         TimelineView(.animation) { _ in
             let live = model.timecode(at: SlateClock.now())
             let shown = model.frozenTimecode ?? live
             VStack(spacing: 4) {
-                LEDTimecode(text: shown.formatted(model.state.frameRate), frozen: model.frozenTimecode != nil)
+                LEDTimecode(text: shown.formatted(model.state.frameRate), frozen: model.frozenTimecode != nil, size: 64 * scale)
                 HStack(spacing: 8) {
                     Text(model.state.frameRate.label + " fps")
                     Text("·")
                     Text(model.frozenTimecode != nil ? "SYNC" : model.jam.source == .ltc ? "LTC JAM" : model.jam.source == .manual ? "JAM" : "TOD")
                         .foregroundStyle(model.frozenTimecode != nil ? Color(hex: 0xFF3B30) : .white.opacity(0.5))
                 }
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .font(.system(size: 10 * scale, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.5))
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, 8 * scale)
             .background(Color.black, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
         }
     }
 
-    private var takeBlock: some View {
-        HStack(spacing: 10) {
-            BoardField(label: "Scene", value: model.state.scene, size: 40)
+    private func takeBlock(scale: CGFloat) -> some View {
+        HStack(spacing: 10 * scale) {
+            BoardField(label: "Scene", value: model.state.scene, size: 40 * scale)
             if !model.state.setup.isEmpty {
-                BoardField(label: "Shot", value: model.state.setup, size: 40)
+                BoardField(label: "Shot", value: model.state.setup, size: 40 * scale)
             }
-            BoardField(label: "Take", value: "\(model.state.take)", size: 48, accent: true)
+            BoardField(label: "Take", value: "\(model.state.take)", size: 48 * scale, accent: true)
         }
     }
 
-    private var fields: some View {
-        VStack(spacing: 10) {
-            BoardField(label: "Production", value: model.state.production.nonEmpty ?? model.projectTitle, size: 20, alignment: .leading)
+    private func fields(scale: CGFloat) -> some View {
+        let small = 16 * min(scale, 1.6)
+        let medium = 20 * min(scale, 1.6)
+        return VStack(spacing: 10 * min(scale, 1.5)) {
+            BoardField(label: "Production", value: model.state.production.nonEmpty ?? model.projectTitle, size: medium, alignment: .leading)
             HStack(spacing: 10) {
-                BoardField(label: "Roll", value: model.state.roll, size: 20)
-                BoardField(label: "Sound", value: model.state.soundRoll, size: 20)
-                BoardField(label: "Cam", value: model.state.cameraLetter, size: 20)
+                BoardField(label: "Roll", value: model.state.roll, size: medium)
+                BoardField(label: "Sound", value: model.state.soundRoll, size: medium)
+                BoardField(label: "Cam", value: model.state.cameraLetter, size: medium)
             }
             HStack(spacing: 10) {
-                BoardField(label: "Director", value: model.state.director.nonEmpty ?? "—", size: 16, alignment: .leading)
-                BoardField(label: "Camera", value: model.state.camera.nonEmpty ?? "—", size: 16, alignment: .leading)
+                BoardField(label: "Director", value: model.state.director.nonEmpty ?? "—", size: small, alignment: .leading)
+                BoardField(label: "Camera", value: model.state.camera.nonEmpty ?? "—", size: small, alignment: .leading)
             }
             HStack(spacing: 6) {
                 BoardFlag(label: "INT", on: model.state.isInterior)
@@ -147,9 +172,9 @@ struct SlateBoardView: View {
                 if model.isTailMode { BoardFlag(label: "TAIL", on: true, warning: true) }
             }
             HStack(spacing: 10) {
-                BoardField(label: "Date", value: Self.dateLabel, size: 16, alignment: .leading)
+                BoardField(label: "Date", value: Self.dateLabel, size: small, alignment: .leading)
                 if !model.state.lens.isEmpty {
-                    BoardField(label: "Lens", value: model.state.lens, size: 16)
+                    BoardField(label: "Lens", value: model.state.lens, size: small)
                 }
             }
         }
@@ -210,6 +235,12 @@ struct SlateActionBar: View {
     @ObservedObject var model: SlateViewModel
     /// The board's version: always on black. Otherwise it follows the app.
     var compact = false
+    /// Off for the copy under the full-screen board, so Space reaches only one.
+    var keyboardEnabled = true
+
+    private var spaceKey: KeyboardShortcut? {
+        keyboardEnabled ? KeyboardShortcut(.space, modifiers: []) : nil
+    }
 
     private var neutralFill: Color { compact ? Color.white.opacity(0.14) : Theme.elevated }
     private var neutralText: Color { compact ? .white : Theme.textPrimary }
@@ -242,7 +273,7 @@ struct SlateActionBar: View {
                     if model.isTailMode {
                         bigButton("Clap tail", symbol: "hand.tap.fill", tint: Theme.Brand.b500) { model.mark() }
                     } else {
-                        RollingCutButton(model: model, compact: compact)
+                        RollingCutButton(model: model, compact: compact, keyboardEnabled: keyboardEnabled)
                     }
                 }
 
@@ -279,7 +310,7 @@ struct SlateActionBar: View {
                 .background(tint, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(.space, modifiers: [])
+        .keyboardShortcut(spaceKey)
     }
 
     private func ratingButton(_ rating: TakeRating, _ title: String, tint: Color) -> some View {
@@ -306,6 +337,7 @@ struct SlateActionBar: View {
 private struct RollingCutButton: View {
     @ObservedObject var model: SlateViewModel
     let compact: Bool
+    var keyboardEnabled = true
 
     var body: some View {
         Button {
@@ -330,7 +362,7 @@ private struct RollingCutButton: View {
             }
         }
         .buttonStyle(.plain)
-        .keyboardShortcut(.space, modifiers: [])
+        .keyboardShortcut(keyboardEnabled ? KeyboardShortcut(.space, modifiers: []) : nil)
         .accessibilityLabel("Cut take \(model.currentTake?.take ?? 0)")
     }
 
@@ -346,10 +378,11 @@ private struct RollingCutButton: View {
 struct LEDTimecode: View {
     let text: String
     var frozen = false
+    var size: CGFloat = 64
 
     var body: some View {
         Text(text)
-            .font(.system(size: 64, weight: .bold, design: .monospaced))
+            .font(.system(size: size, weight: .bold, design: .monospaced))
             .minimumScaleFactor(0.3)
             .lineLimit(1)
             .foregroundStyle(Color(hex: 0xFF2D2D))

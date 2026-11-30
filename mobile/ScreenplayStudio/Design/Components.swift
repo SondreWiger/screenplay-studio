@@ -37,7 +37,7 @@ struct AppMark: View {
 /// The standard raised container. One corner radius everywhere keeps the app
 /// from looking assembled out of different kits.
 struct Card<Content: View>: View {
-    var padding: CGFloat = 14
+    var padding: CGFloat = Theme.cardPadding
     /// An optional colour that washes in from the top-left corner — used for
     /// headers that belong to something with its own colour (a project).
     var glow: Color? = nil
@@ -63,6 +63,14 @@ struct Card<Content: View>: View {
                 RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
                     .strokeBorder(Theme.border, lineWidth: 1)
             )
+            // Northem's panels carry a thin orange edge on the top-left, like
+            // the guide's registration marks; other themes stay plain.
+            .overlay(alignment: .topLeading) {
+                if Theme.isNorthem, glow != nil {
+                    Rectangle().fill(Theme.accent).frame(width: 18, height: 2)
+                        .accessibilityHidden(true)
+                }
+            }
     }
 }
 
@@ -73,8 +81,10 @@ struct PrimaryButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.semibold))
-            .foregroundStyle(Color.white)
+            .font(Theme.uppercaseLabels ? .system(size: 15, weight: .bold) : .body.weight(.semibold))
+            .textCase(Theme.uppercaseLabels ? .uppercase : nil)
+            .tracking(Theme.uppercaseLabels ? 0.8 : 0)
+            .foregroundStyle(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .frame(minHeight: Theme.minTouchTarget + 6)
             .background(
@@ -90,7 +100,9 @@ struct PrimaryButtonStyle: ButtonStyle {
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.medium))
+            .font(Theme.uppercaseLabels ? .system(size: 15, weight: .semibold) : .body.weight(.medium))
+            .textCase(Theme.uppercaseLabels ? .uppercase : nil)
+            .tracking(Theme.uppercaseLabels ? 0.6 : 0)
             .foregroundStyle(Theme.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(minHeight: Theme.minTouchTarget + 6)
@@ -127,11 +139,13 @@ struct Chip: View {
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
         }
+        .textCase(Theme.uppercaseLabels ? .uppercase : nil)
         .foregroundStyle(prominent ? tint.readableForeground : tint)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            Capsule().fill(prominent ? tint : tint.opacity(0.14))
+            RoundedRectangle(cornerRadius: Theme.cornerRadiusTag, style: .continuous)
+                .fill(prominent ? tint : tint.opacity(0.14))
         )
         .accessibilityElement(children: .combine)
     }
@@ -161,8 +175,10 @@ struct SectionHeader: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
-                    .foregroundStyle(Theme.textPrimary)
+                    .font(Theme.uppercaseLabels ? Theme.label(12) : .headline)
+                    .textCase(Theme.uppercaseLabels ? .uppercase : nil)
+                    .tracking(Theme.uppercaseLabels ? 1.2 : 0)
+                    .foregroundStyle(Theme.uppercaseLabels ? Theme.textSecondary : Theme.textPrimary)
                 if let subtitle {
                     Text(subtitle)
                         .font(.caption)

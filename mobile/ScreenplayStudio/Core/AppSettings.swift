@@ -112,8 +112,56 @@ final class AppSettings: ObservableObject {
         willSet { objectWillChange.send() }
     }
 
-    /// The accent colour used for buttons, selection and highlights.
-    @AppStorage(AccentChoice.storageKey) var accent: AccentChoice = .ember {
+    /// The accent colour used for buttons, selection and highlights. `.theme`
+    /// follows the theme (Northem orange, Studio ember).
+    @AppStorage(AccentChoice.storageKey) var accent: AccentChoice = .theme {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    /// Automatic (Northem Productions for the Northem team, Screenplay Studio
+    /// for everyone else) or a preset the user picked.
+    @AppStorage("ss.settings.theme") var theme: ThemeChoice = .automatic {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    /// Corner shape. Empty means "whatever the theme uses".
+    @AppStorage("ss.settings.corners") private var cornersRaw: String = "" {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    @AppStorage("ss.settings.density") var density: Density = .comfortable {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    /// "upper", "sentence", or empty for the theme's own.
+    @AppStorage("ss.settings.labelCase") private var labelCaseRaw: String = "" {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    /// Floating pill or a bar docked to the bottom edge (iPhone).
+    @AppStorage("ss.settings.tabBarStyle") var tabBarStyle: TabBarStyle = .floating {
+        willSet { objectWillChange.send() }
+    }
+
+    /// Show text under the tab bar icons.
+    @AppStorage("ss.settings.tabBarLabels") var tabBarLabels = true {
+        willSet { objectWillChange.send() }
+    }
+
+    /// Whether the signed-in user belongs to the Northem team. Cached so the
+    /// right theme shows from the first frame of the next launch.
+    @AppStorage(ThemeEngine.northemTeamKey) private(set) var isNorthemTeam = false {
+        willSet { objectWillChange.send() }
+        didSet { ThemeEngine.rebuild() }
+    }
+
+    /// The tabs on iPhone, in order (Settings is always last).
+    @AppStorage("ss.settings.tabs") private var tabsRaw: String = "" {
         willSet { objectWillChange.send() }
     }
 
@@ -205,7 +253,77 @@ final class AppSettings: ObservableObject {
         willSet { objectWillChange.send() }
     }
 
-    private init() {}
+    private init() {
+        // Ember used to be the default rather than a choice; move those
+        // installs onto the theme's own accent so Northem gets its orange.
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "ss.migrated.accentTheme") {
+            defaults.set(true, forKey: "ss.migrated.accentTheme")
+            if defaults.string(forKey: AccentChoice.storageKey) == AccentChoice.ember.rawValue {
+                defaults.set(AccentChoice.theme.rawValue, forKey: AccentChoice.storageKey)
+            }
+            ThemeEngine.rebuild()
+        }
+    }
+
+    // MARK: - Theme
+
+    /// Changes whenever anything that affects colours or shapes changes; the
+    /// root view is identified by it so the whole tree redraws in the new look.
+    var themeSignature: String {
+        [theme.rawValue, accent.rawValue, cornersRaw, density.rawValue, labelCaseRaw, isNorthemTeam ? "n" : "-"]
+            .joined(separator: "|")
+    }
+
+    var corners: CornerStyle {
+        get { CornerStyle(rawValue: cornersRaw) ?? ThemeEngine.resolved.preset.defaultCorners }
+        set { cornersRaw = newValue.rawValue }
+    }
+
+    var cornersFollowTheme: Bool { cornersRaw.isEmpty }
+
+    var uppercaseLabels: Bool {
+        get { ThemeEngine.resolved.uppercaseLabels }
+        set { labelCaseRaw = newValue ? "upper" : "sentence" }
+    }
+
+    /// Put corners and label case back to what the theme uses.
+    func resetThemeShape() {
+        cornersRaw = ""
+        labelCaseRaw = ""
+    }
+
+    func setNorthemTeam(_ value: Bool) {
+        if isNorthemTeam != value { isNorthemTeam = value }
+    }
+
+    // MARK: - Tabs
+
+    /// The iPhone tabs the user keeps, in order. Projects and Settings are
+    /// always there; Today and On Set can be moved or hidden.
+    var tabs: [StudioTab] {
+        let stored = tabsRaw.split(separator: ",").compactMap { StudioTab(rawValue: String($0)) }
+        guard !stored.isEmpty else { return StudioTab.defaultOrder }
+        var result = stored.filter { $0 != .settings }
+        if !result.contains(.projects) { result.insert(.projects, at: 0) }
+        return result + [.settings]
+    }
+
+    func setTabs(_ tabs: [StudioTab]) {
+        tabsRaw = tabs.filter { $0 != .settings }.map(\.rawValue).joined(separator: ",")
+    }
+
+    func isTabShown(_ tab: StudioTab) -> Bool { tabs.contains(tab) }
+
+    func setTab(_ tab: StudioTab, shown: Bool) {
+        var current = tabs.filter { $0 != .settings }
+        if shown, !current.contains(tab) {
+            current.append(tab)
+        } else if !shown {
+            current.removeAll { $0 == tab }
+        }
+        setTabs(current)
+    }
 
     // MARK: - Derived
 

@@ -12,8 +12,10 @@ struct SlateView: View {
 
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var network: NetworkMonitor
+    @EnvironmentObject private var router: Router
     @StateObject private var model: SlateViewModel
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var isShowingBoard = false
     @State private var isShowingSetup = false
@@ -35,34 +37,65 @@ struct SlateView: View {
         ))
     }
 
+    /// iPad (and wide windows): controls on the left, timecode and the log on
+    /// the right, so nothing needs scrolling mid-take.
+    private var isWide: Bool { horizontalSizeClass == .regular }
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 14) {
-                miniBoard
-                nowSlating
-                SlateActionBar(model: model)
-                conditions
-                timecodeCard
-                reportRow
-                takesSection
+            Group {
+                if isWide {
+                    HStack(alignment: .top, spacing: 18) {
+                        VStack(spacing: 14) {
+                            miniBoard
+                            nowSlating
+                            SlateActionBar(model: model, keyboardEnabled: !isShowingBoard)
+                            conditions
+                        }
+                        .frame(maxWidth: .infinity)
+                        VStack(spacing: 14) {
+                            timecodeCard
+                            reportRow
+                            takesSection
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: 1180)
+                    .frame(maxWidth: .infinity)
+                } else {
+                    VStack(spacing: 14) {
+                        miniBoard
+                        nowSlating
+                        SlateActionBar(model: model, keyboardEnabled: !isShowingBoard)
+                        conditions
+                        timecodeCard
+                        reportRow
+                        takesSection
+                    }
+                    .screenPadding()
+                }
             }
-            .screenPadding()
-            .padding(.top, 8)
+            .padding(.top, 10)
             .padding(.bottom, 40)
         }
         .background(Theme.background)
+        .toggleStyle(StudioToggleStyle())
+        .studioNavigationBar("Slate", subtitle: model.state.production.nonEmpty ?? projectTitle) {
+            IconButton(symbol: "rectangle.inset.filled", label: "Show board (⌘B)", style: .tinted) {
+                showBoard()
+            }
+            .keyboardShortcut("b", modifiers: .command)
+            optionsMenu
+        }
         .navigationTitle("Slate")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.background, for: .navigationBar)
-        .toolbar(isShowingBoard ? .hidden : .visible, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar { toolbarContent }
+        .studioFullScreen("slate")
         .overlay {
             if isShowingBoard {
                 SlateBoardView(model: model) {
-                    withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = false }
-                    OrientationLock.requestPortrait()
+                    hideBoard()
                 }
+                .ignoresSafeArea()
                 .transition(.opacity)
                 .zIndex(1)
             }
@@ -73,8 +106,14 @@ struct SlateView: View {
                 withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = true }
             }
         }
+        // The board takes the whole display: the iPad sidebar goes too.
+        .onChange(of: isShowingBoard) { _, showing in
+            if showing { router.hideChrome("slate-board") } else { router.showChrome("slate-board") }
+            router.isImmersive = showing
+        }
         .sheet(isPresented: $isShowingSetup) {
             SlateSetupSheet(model: model)
+                .toggleStyle(StudioToggleStyle())
         }
         .sheet(isPresented: $isPickingShot) {
             SlateShotPicker(model: model)
@@ -87,6 +126,7 @@ struct SlateView: View {
         }
         .sheet(item: $editingTake) { take in
             TakeEditSheet(model: model, take: take)
+                .toggleStyle(StudioToggleStyle())
         }
         .sheet(item: $sharedFile) { file in
             ActivityView(items: [file.url])
@@ -112,6 +152,8 @@ struct SlateView: View {
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             OrientationLock.allowLandscape(false)
+            router.isImmersive = false
+            router.showChrome("slate-board")
             model.onDisappear()
         }
         .onChange(of: network.isOnline) { _, online in
@@ -119,20 +161,22 @@ struct SlateView: View {
         }
     }
 
-    // MARK: - Toolbar
+    // MARK: - Board
 
-    @ToolbarContentBuilder
-    private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Button {
-                Haptics.tap()
-                withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = true }
-            } label: {
-                Label("Show board", systemImage: "rectangle.inset.filled")
-            }
-            .keyboardShortcut("b", modifiers: .command)
-        }
-        ToolbarItem(placement: .topBarTrailing) {
+    private func showBoard() {
+        withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = true }
+        // On a phone the board reads best sideways, like a real slate.
+        OrientationLock.requestLandscape()
+    }
+
+    private func hideBoard() {
+        withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = false }
+        OrientationLock.requestPortrait()
+    }
+
+    // MARK: - Options
+
+    private var optionsMenu: some View {
             Menu {
                 Button { isShowingSetup = true } label: {
                     Label("Board & sync setup", systemImage: "slider.horizontal.3")
@@ -164,10 +208,13 @@ struct SlateView: View {
                 }
                 .disabled(!model.canUndoMark)
             } label: {
-                Image(systemName: "ellipsis.circle").tappableArea()
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
             .accessibilityLabel("Slate options")
-        }
     }
 
     private func export() {
@@ -182,7 +229,7 @@ struct SlateView: View {
 
     private var miniBoard: some View {
         Button {
-            withAnimation(.easeOut(duration: 0.2)) { isShowingBoard = true }
+            showBoard()
         } label: {
             VStack(spacing: 0) {
                 BoardSticks(isClosed: model.sticksClosed || model.state.kind == .mos)
@@ -206,6 +253,10 @@ struct SlateView: View {
                 .background(Color(hex: 0x0B0B0F))
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.08))
+            )
             .overlay(alignment: .topTrailing) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.caption.weight(.bold))
@@ -324,15 +375,15 @@ struct SlateView: View {
 
     private var conditions: some View {
         VStack(spacing: 10) {
-            Picker("Take type", selection: Binding(
-                get: { model.state.kind },
-                set: { kind in model.update { $0.kind = kind }; Haptics.selectionChanged() }
-            )) {
-                ForEach(TakeKind.allCases) { kind in
-                    Text(kind.label).tag(kind)
-                }
-            }
-            .pickerStyle(.segmented)
+            StudioSegmented(
+                selection: Binding(
+                    get: { model.state.kind },
+                    set: { kind in model.update { $0.kind = kind } }
+                ),
+                options: TakeKind.allCases,
+                title: { $0.label },
+                height: 44
+            )
 
             HStack(spacing: 10) {
                 takeStepper

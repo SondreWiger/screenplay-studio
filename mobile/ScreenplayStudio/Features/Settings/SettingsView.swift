@@ -15,6 +15,11 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            Section {
+                StudioHeader(title: "Settings", eyebrow: settings.isNorthemTeam ? "Northem team" : "Make it yours")
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+            }
             accountSection
             personaliseSection
             generalSection
@@ -23,11 +28,11 @@ struct SettingsView: View {
             accountActionsSection
         }
         .listStyle(.insetGrouped)
+        .toggleStyle(StudioToggleStyle())
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbarBackground(Theme.background, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: SettingsRoute.self) { route in
             switch route {
             case .appearance:   AppearanceSettingsView()
@@ -107,7 +112,7 @@ struct SettingsView: View {
         Section {
             NavigationLink(value: SettingsRoute.appearance) {
                 SettingsRow(symbol: "paintpalette", tint: Theme.accent, title: "Appearance") {
-                    Text("\(settings.appearance.label) · \(settings.accent.label)")
+                    Text("\(Theme.preset.label) · \(settings.appearance.label)")
                 }
             }
             .listRowBackground(Theme.card)

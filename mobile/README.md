@@ -78,6 +78,56 @@ Tools that stayed on the web — budget, call sheets, storyboards, rundowns,
 prompter, the broadcast and audio-drama suites — are the ones that genuinely
 need a large screen. Settings links out to them.
 
+## Look and layout (2026 refresh)
+
+The app draws its own chrome instead of borrowing iOS's, so it reads as
+Screenplay Studio rather than Settings.app — and so it can wear more than one
+look.
+
+* **Themes** (`Design/Theme.swift`). Screenplay Studio (the web app's blue-black
+  and ember), **Northem Productions** (warm black, bone, orange, gold; square
+  corners and capital labels, from the Northem brand kit Rev C), Noir (true
+  black for OLED) and Daylight (high contrast outdoors). **Automatic** picks
+  Northem Productions for anyone on the Northem team and Screenplay Studio for
+  everyone else. Each works in light, dark and system mode.
+* **Northem team** (`Core/Services/TeamService.swift`): a `company_members` row
+  whose company has `northem_org_slug = 'northem'` (set when an SPS company is
+  linked to the Northem org on the portal), or, until that column exists, a
+  company whose slug or name starts with "northem". Read-only; cached so the
+  right theme shows from the first frame.
+* **Make it yours** (Settings → Appearance): theme, mode, accent (or the theme's
+  own), corners (rounded / soft / square), density, capital headings, and on
+  iPhone the tab bar (floating or docked, labels, which tabs show).
+* **Custom shell** (`App/MainTabView.swift`): an own tab bar on iPhone —
+  Projects, Today, **On Set**, Settings — and an own sidebar on iPad that folds
+  to an icon rail (⌃⌘S). The script and the slate hide the tab bar and fold the
+  sidebar; the full-screen slate board covers everything.
+* **Kit** (`Design/StudioKit.swift`): headers, top bars, icon buttons, the
+  segmented control, the switch (`StudioToggleStyle`), panels, rows, tool tiles,
+  search field. Screens that hide the system bar keep the edge swipe back.
+
+## On Set
+
+The On Set tab (⌘3) collects what's used between "rolling" and "cut" for the
+production you pick: the slate, shot list, script (read or edit), schedule,
+breakdown and gear, plus four tools that work offline:
+
+| Tool | What it does |
+| --- | --- |
+| **Script timing** | Stopwatch for the script supervisor: time each run against the scene's page count (a page a minute), log runs, CSV export. Space starts and stops. |
+| **Continuity** | Photo (camera or library) and text notes by scene and department, stored on the device in Application Support. |
+| **Lens & focus** | Depth of field, hyperfocal distance and horizontal angle of view for seven sensor formats, in metres or feet. |
+| **Sun & light** | Sunrise, sunset, golden and blue hour, and where the sun is now, computed on the device (NOAA formulae) from your location or the last one used. |
+
+## Script: read and write
+
+The editor has a **Read / Write** switch (⇧⌘R). Read shows the page as it
+prints with no keyboard, so nothing gets knocked out of place on set;
+double-tap a line to edit it there. On iPad a scene list sits beside the page.
+Deleting a line is on the bar above the keyboard — the old long-press menu
+fought text selection — and the text view no longer re-styles itself on every
+keystroke, which had been resetting autocorrect, predictive text and undo.
+
 ## iPad
 
 At regular width the shell switches from tabs to a `NavigationSplitView`
@@ -153,8 +203,12 @@ Everything here is in Settings and stored per device (`Core/AppSettings.swift`):
   four consecutive frames, checks the rate matches, and jams to the frame.
   **Timecode out** sends LTC from the headphone output, phase-locked to the
   board's clock, for a camera's audio input.
-* **Full-screen board.** Turn an iPhone sideways (or Show board, ⌘B) for a
-  black board at full brightness with LED digits; tap anywhere on it to mark.
+* **Full-screen board.** Turn an iPhone sideways (or Show board, ⌘B, which
+  turns the phone to landscape for you) for a black board at full brightness
+  with LED digits; tap anywhere on it to mark, Esc to close. It lays out by
+  the shape of the screen, so an iPad held sideways gets the landscape board,
+  and it covers the iPad sidebar. On iPad the slate screen itself is two
+  columns: controls on the left, timecode and the log on the right.
 * **The log.** Takes are kept in Application Support (not the cache), by day,
   with search, swipe to circle / NG / delete, editing and CSV export.
 * **Reports.** Each take is written into the project's `camera_reports` rows —
