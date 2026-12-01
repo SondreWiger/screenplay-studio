@@ -15,6 +15,8 @@ function isPublicPath(pathname: string): boolean {
   // short user agent the bot filter would reject. The route does its own auth
   // and rate limiting. (/api/mcp/tokens is a normal cookie-session route.)
   if (pathname === '/api/mcp') return true;
+  // The Northem portal's signed server-to-server team calls (same reasoning).
+  if (pathname === '/api/northem/team') return true;
   return PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
