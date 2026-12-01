@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { PRO_LIMITS, type UserRole } from '@/lib/types';
 import { hashToken, scopeAllows, type TokenScope } from './tokens';
+import { looksLikeSuiteApiToken, verifySuiteApiToken } from '@/lib/northem-suite';
 
 /**
  * Who is calling, and what they may touch.
@@ -100,6 +101,8 @@ export async function authenticate(
 ): Promise<AuthResult> {
   const db = createAdminSupabaseClient();
 
+  if (looksLikeSuiteApiToken(token)) return authenticateSuite(db, token, meta);
+
   const { data: row, error } = await db
     .from('mcp_tokens')
     .select('id, user_id, scope, expires_at, revoked_at, last_used_at')
@@ -136,6 +139,35 @@ export async function authenticate(
   const scope: TokenScope = row.scope === 'admin' && !isPlatformAdmin ? 'write' : (row.scope as TokenScope);
 
   return { ok: true, ctx: buildContext(db, profile as McpUser, scope, row.id, isPlatformAdmin, meta) };
+}
+
+/**
+ * The Northem portal, reading for one of its people. The person's company
+ * pays for the suite, so the Pro check does not apply, but the token is
+ * read-only whatever it claims and only reaches a linked account.
+ */
+async function authenticateSuite(
+  db: SupabaseClient,
+  token: string,
+  meta: { ip: string; userAgent: string; siteUrl: string },
+): Promise<AuthResult> {
+  const claims = verifySuiteApiToken(token);
+  if (!claims) return { ok: false, status: 401, message: 'Invalid or expired Northem token' };
+  const { data: link } = await db.from('northem_accounts').select('user_id, kind').eq('external_id', claims.sub).maybeSingle();
+  if (!link || link.kind !== 'person') {
+    return { ok: false, status: 403, message: 'Open Screenplay Studio from the Northem portal once to connect it' };
+  }
+  const { data: profile } = await db
+    .from('profiles')
+    .select('id, email, display_name, username, role, is_pro, moderation_status')
+    .eq('id', link.user_id)
+    .maybeSingle();
+  if (!profile) return { ok: false, status: 401, message: 'Account not found' };
+  if (profile.moderation_status === 'banned' || profile.moderation_status === 'suspended') {
+    return { ok: false, status: 403, message: `Account is ${profile.moderation_status}` };
+  }
+  const isPlatformAdmin = profile.role === 'admin' || (!!ADMIN_UID && profile.id === ADMIN_UID);
+  return { ok: true, ctx: buildContext(db, profile as McpUser, 'read', `northem:${profile.id}`, isPlatformAdmin, meta) };
 }
 
 function buildContext(

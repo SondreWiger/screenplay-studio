@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { SiteVersion } from '@/components/SiteVersion';
 import { buildShellNav, isNavItemActive, type ShellNavItem } from './nav';
 import { ShellSlotContext } from './ShellActions';
+import { SuiteMenuItems } from './SuiteMenuItems';
 import { DESKTOP_TOGGLE_SIDEBAR_EVENT } from '@/lib/desktop/events';
 
 const ADMIN_UID = 'f0e0c4a4-0833-4c64-b012-15829c087c77';
@@ -233,6 +234,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       <LogOut className="h-4 w-4" /> Sign out
                     </button>
                   </div>
+                  <SuiteMenuItems />
                 </motion.div>
               )}
             </AnimatePresence>
