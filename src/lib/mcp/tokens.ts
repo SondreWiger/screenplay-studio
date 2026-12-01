@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto';
 import type { TokenScope } from './scopes';
+import { looksLikeSuiteApiToken } from '@/lib/northem-suite';
 
 export { TOKEN_SCOPES, type TokenScope } from './scopes';
 
@@ -28,11 +29,12 @@ export function looksLikeToken(value: string): boolean {
   return value.startsWith(TOKEN_PREFIX) && value.length >= 40 && value.length <= 80;
 }
 
-/** Pulls the token out of `Authorization: Bearer sps_...`. */
+/** Pulls the token out of `Authorization: Bearer sps_...` (or a portal `nst_...`). */
 export function tokenFromHeader(header: string | null): string | null {
   if (!header) return null;
   const match = header.match(/^Bearer\s+(\S+)$/i);
-  if (!match || !looksLikeToken(match[1])) return null;
+  // nst_ = a one-minute token the Northem portal signs (lib/northem-suite.ts).
+  if (!match || !(looksLikeToken(match[1]) || looksLikeSuiteApiToken(match[1]))) return null;
   return match[1];
 }
 
