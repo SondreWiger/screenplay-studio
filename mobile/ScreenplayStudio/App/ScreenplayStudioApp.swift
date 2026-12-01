@@ -19,9 +19,10 @@ struct ScreenplayStudioApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
-                // Colours are read when views render; a new accent rebuilds the
-                // tree so everything picks it up. Navigation is kept in `router`.
-                .id(settings.accent)
+                // Colours are read when views render; a new theme, accent or
+                // corner style rebuilds the tree so everything picks it up.
+                // Navigation is kept in `router`, so you stay where you were.
+                .id(settings.themeSignature)
                 .environmentObject(auth)
                 .environmentObject(network)
                 .environmentObject(settings)
@@ -30,7 +31,10 @@ struct ScreenplayStudioApp: App {
                 .environmentObject(quickActions)
                 .tint(Theme.accent)
                 .preferredColorScheme(settings.appearance.colorScheme)
-                .onAppear { MacWindow.configure() }
+                .onAppear {
+                    MacWindow.configure()
+                    StudioAppearance.apply()
+                }
                 .task {
                     #if DEBUG
                     if DemoData.runsKeychainTest {
@@ -82,6 +86,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("1", modifiers: .command)
             Button("Today") { router.go(to: .today) }
                 .keyboardShortcut("2", modifiers: .command)
+            Button("On Set") { router.go(to: .onSet) }
+                .keyboardShortcut("3", modifiers: .command)
             Button("Settings") { router.go(to: .settings) }
                 .keyboardShortcut(",", modifiers: .command)
         }

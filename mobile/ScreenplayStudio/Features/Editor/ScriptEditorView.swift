@@ -27,6 +27,11 @@ struct ScriptEditorView: View {
     @State private var exportError: String?
     /// Width of the scroll view, measured, used to lay out the page.
     @State private var containerWidth: CGFloat = 0
+    /// Read mode: the page as it prints, no keyboard, nothing to knock out of
+    /// place on set. Double-tap a line (or Write) to edit there.
+    @State private var isReading = false
+    /// iPad: the scene list beside the page.
+    @AppStorage("ss.editor.outline") private var showsOutline = true
 
     init(projectID: String, scriptID: String, scriptTitle: String) {
         self.projectID = projectID
@@ -73,8 +78,27 @@ struct ScriptEditorView: View {
 
     // MARK: - Body
 
+    private var showsOutlinePanel: Bool { isWide && showsOutline && !model.sceneIndex.isEmpty }
+
     var body: some View {
         ScrollViewReader { proxy in
+          HStack(spacing: 0) {
+            if showsOutlinePanel {
+                SceneOutline(
+                    scenes: model.sceneIndex.map { $0.element },
+                    currentID: currentSceneID,
+                    showsNumbers: settings.showSceneNumbers
+                ) { element in
+                    if isReading {
+                        withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(element.id, anchor: .top) }
+                    } else {
+                        model.focusedElementID = element.id
+                    }
+                }
+                .frame(width: 250)
+                .transition(.move(edge: .leading).combined(with: .opacity))
+                Rectangle().fill(Theme.border).frame(width: 1)
+            }
             ScrollView {
                 page
                     .frame(width: columnWidth > 0 ? columnWidth : nil)
@@ -83,11 +107,11 @@ struct ScriptEditorView: View {
                     .padding(.bottom, showsPaper ? 28 : 0)
                     .background {
                         if showsPaper {
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Theme.card)
-                                .shadow(color: .black.opacity(0.12), radius: 18, y: 6)
+                            RoundedRectangle(cornerRadius: Theme.isNorthem ? 2 : 6, style: .continuous)
+                                .fill(Theme.scriptPage)
+                                .shadow(color: .black.opacity(0.18), radius: 22, y: 8)
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Theme.isNorthem ? 2 : 6, style: .continuous)
                                         .strokeBorder(Theme.border, lineWidth: 1)
                                 )
                         }
@@ -96,7 +120,7 @@ struct ScriptEditorView: View {
                     .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Theme.background)
+            .background(showsPaper ? Theme.background : Theme.scriptPage)
             .background(
                 GeometryReader { geometry in
                     Color.clear
@@ -104,6 +128,8 @@ struct ScriptEditorView: View {
                         .onChange(of: geometry.size.width) { _, width in containerWidth = width }
                 }
             )
+          }
+          .animation(.easeOut(duration: 0.22), value: showsOutlinePanel)
             .onChange(of: model.focusedElementID) { _, id in
                 guard let id else { return }
                 withAnimation(.easeOut(duration: 0.2)) {
@@ -130,7 +156,7 @@ struct ScriptEditorView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if settings.showElementBar {
+            if settings.showElementBar && !isReading {
                 EditorToolbar(
                     focusedElement: focusedElement,
                     characterSuggestions: characterSuggestions,
@@ -146,30 +172,26 @@ struct ScriptEditorView: View {
                     onDismissKeyboard: {
                         model.focusedElementID = nil
                         Haptics.tap()
+                    },
+                    onDeleteLine: {
+                        guard let id = model.focusedElementID else { return }
+                        model.delete(id: id)
                     }
                 )
             }
         }
         .navigationTitle(scriptTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.background, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { editorBar }
         // The page is the point of this screen. The tab bar costs ~50pt of it
-        // and leads nowhere you'd go mid-sentence, so it steps aside here.
-        .toolbar(.hidden, for: .tabBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                VStack(spacing: 1) {
-                    Text(scriptTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    SaveStatusLabel(state: model.saveState)
-                }
-            }
-
-            ToolbarItem(placement: .topBarTrailing) {
-                optionsMenu
-            }
+        // and leads nowhere you'd go mid-sentence, so it steps aside here (and
+        // the iPad sidebar folds to its rail).
+        .studioFullScreen("editor")
+        .background {
+            Button("Read or Write") { toggleReading() }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .opacity(0)
+                .accessibilityHidden(true)
         }
         .sheet(isPresented: $isShowingSceneList) {
             SceneJumpSheet(scenes: model.sceneIndex) { element in
@@ -231,6 +253,45 @@ struct ScriptEditorView: View {
         )
     }
 
+    // MARK: - Bar
+
+    private var editorBar: some View {
+        StudioTopBar(
+            title: scriptTitle,
+            subtitle: nil,
+            accessory: AnyView(SaveStatusLabel(state: model.saveState)),
+            showsBack: true,
+            onBack: nil
+        ) {
+            if isWide {
+                IconButton(symbol: "sidebar.left", label: showsOutline ? "Hide scenes" : "Show scenes", tint: showsOutline ? Theme.accent : Theme.textPrimary) {
+                    showsOutline.toggle()
+                }
+                .disabled(model.sceneIndex.isEmpty)
+            } else {
+                IconButton(symbol: "list.bullet.indent", label: "Jump to scene") {
+                    isShowingSceneList = true
+                }
+                .disabled(model.sceneIndex.isEmpty)
+            }
+            ReadWriteSwitch(isReading: isReading) { toggleReading() }
+            optionsMenu
+        }
+    }
+
+    private func toggleReading() {
+        Haptics.selectionChanged()
+        if !isReading { model.focusedElementID = nil }
+        withAnimation(.easeOut(duration: 0.2)) { isReading.toggle() }
+    }
+
+    /// The scene the writer is in (or the first one), for the outline.
+    private var currentSceneID: String? {
+        guard let focused = model.focusedElementID,
+              let index = model.elements.firstIndex(where: { $0.id == focused }) else { return nil }
+        return model.elements[...index].last { $0.elementType == .sceneHeading }?.id
+    }
+
     // MARK: - Page
 
     private var page: some View {
@@ -245,6 +306,11 @@ struct ScriptEditorView: View {
                     lineSpacingFactor: settings.editorLineSpacing.leadingFactor,
                     showsSceneNumber: settings.showSceneNumbers,
                     isFocused: isFocused,
+                    isReading: isReading,
+                    onEditHere: {
+                        withAnimation(.easeOut(duration: 0.2)) { isReading = false }
+                        model.focusedElementID = element.id
+                    },
                     height: elementHeights[element.id] ?? fontSize * 1.6,
                     onHeightChange: { elementHeights[element.id] = $0 },
                     onTextChange: { model.updateContent($0, for: element.id) },
@@ -274,6 +340,7 @@ struct ScriptEditorView: View {
 
             // Tapping the space under the last line adds a new one, the way
             // tapping below the text does in a notes app.
+            if !isReading {
             Button {
                 if let last = model.elements.last, last.isEmpty {
                     model.focusedElementID = last.id
@@ -287,6 +354,9 @@ struct ScriptEditorView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Add a line at the end")
+            } else {
+                Color.clear.frame(height: 80)
+            }
         }
     }
 
@@ -357,8 +427,11 @@ struct ScriptEditorView: View {
                 Label("Element Bar", systemImage: "keyboard")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .tappableArea()
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
         }
         .accessibilityLabel("Editor options")
     }
@@ -407,6 +480,8 @@ private struct ElementRow: View {
     let lineSpacingFactor: CGFloat
     let showsSceneNumber: Bool
     let isFocused: Bool
+    var isReading = false
+    var onEditHere: () -> Void = {}
     let height: CGFloat
     let onHeightChange: (CGFloat) -> Void
     let onTextChange: (String) -> Void
@@ -447,6 +522,9 @@ private struct ElementRow: View {
                         .accessibilityLabel("Scene \(num)")
                 }
 
+                if isReading {
+                    readOnlyText
+                } else {
                 ZStack(alignment: alignmentForPlaceholder) {
                     if text.isEmpty {
                         Text(element.elementType.placeholder)
@@ -474,6 +552,7 @@ private struct ElementRow: View {
                     )
                     .frame(height: height)
                 }
+                }
             }
             .padding(.leading, leadingInset)
             .padding(.trailing, trailingInset)
@@ -497,24 +576,8 @@ private struct ElementRow: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: isFocused)
-        .contextMenu {
-            Menu {
-                ForEach(ScriptElementType.standardCycle, id: \.self) { type in
-                    Button {
-                        onChangeType(type)
-                    } label: {
-                        Label(type.label, systemImage: type.symbol)
-                    }
-                    .disabled(type == element.elementType)
-                }
-            } label: {
-                Label("Change type", systemImage: "textformat")
-            }
-
-            Button(role: .destructive, action: onDelete) {
-                Label("Delete line", systemImage: "trash")
-            }
-        }
+        // No long-press menu on the line: it stole the long press that selects
+        // text. Type and delete are on the bar above the keyboard.
         .onAppear { text = element.content }
         .onChange(of: element.content) { _, newValue in
             if newValue != text { text = newValue }
@@ -526,11 +589,123 @@ private struct ElementRow: View {
         .accessibilityLabel("\(element.elementType.label). \(element.content.isEmpty ? "Empty" : element.content)")
     }
 
+    /// The line as it prints, for read mode. Double-tap to edit it.
+    private var readOnlyText: some View {
+        let content = element.elementType.isUppercased ? element.content.uppercased() : element.content
+        return Text(content.isEmpty ? " " : content)
+            .font(Font(ScreenplayTextView.screenplayFont(size: fontSize, bold: element.elementType.isBold)))
+            .italic(element.elementType.isItalic)
+            .foregroundStyle(element.elementType.textColor)
+            .lineSpacing(fontSize * lineSpacingFactor)
+            .multilineTextAlignment(element.elementType.alignment)
+            .frame(maxWidth: .infinity, alignment: alignmentForPlaceholder)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentShape(.rect)
+            .onTapGesture(count: 2) { onEditHere() }
+            .accessibilityAction(named: "Edit this line") { onEditHere() }
+    }
+
     private var alignmentForPlaceholder: Alignment {
         switch element.elementType.alignment {
         case .leading:  return .topLeading
         case .center:   return .top
         case .trailing: return .topTrailing
         }
+    }
+}
+
+// MARK: - Read / write
+
+private struct ReadWriteSwitch: View {
+    let isReading: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 0) {
+                segment("Write", symbol: "pencil", on: !isReading)
+                segment("Read", symbol: "book", on: isReading)
+            }
+            .padding(2)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadiusSmall, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadiusSmall, style: .continuous).strokeBorder(Theme.border))
+        }
+        .buttonStyle(PressableStyle(scale: 0.97))
+        .accessibilityLabel(isReading ? "Reading. Switch to writing" : "Writing. Switch to reading")
+        .help("Read / Write (⇧⌘R)")
+    }
+
+    private func segment(_ title: String, symbol: String, on: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(on ? Theme.onAccent : Theme.textTertiary)
+            .frame(width: 34, height: 30)
+            .background {
+                if on {
+                    RoundedRectangle(cornerRadius: max(2, Theme.cornerRadiusSmall - 2), style: .continuous)
+                        .fill(Theme.accent)
+                }
+            }
+    }
+}
+
+// MARK: - Scene outline (iPad)
+
+/// Every scene heading beside the page; tap one to go there.
+private struct SceneOutline: View {
+    let scenes: [ScriptElement]
+    let currentID: String?
+    let showsNumbers: Bool
+    let onSelect: (ScriptElement) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                StudioLabel("Scenes")
+                Spacer()
+                Text("\(scenes.count)")
+                    .font(Theme.mono(11, weight: .bold))
+                    .foregroundStyle(Theme.textTertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(scenes.enumerated()), id: \.element.id) { index, scene in
+                        let isCurrent = scene.id == currentID
+                        Button {
+                            Haptics.selectionChanged()
+                            onSelect(scene)
+                        } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(showsNumbers ? (scene.sceneNumber?.nonEmpty ?? "\(index + 1)") : "\(index + 1)")
+                                    .font(Theme.mono(11, weight: .bold))
+                                    .foregroundStyle(isCurrent ? Theme.accent : Theme.textTertiary)
+                                    .frame(width: 30, alignment: .trailing)
+                                Text(scene.content.isEmpty ? "Untitled scene" : scene.content.uppercased())
+                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(isCurrent ? Theme.textPrimary : Theme.textSecondary)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 8)
+                            .background {
+                                if isCurrent {
+                                    RoundedRectangle(cornerRadius: Theme.cornerRadiusSmall, style: .continuous)
+                                        .fill(Theme.accentSoft)
+                                }
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 20)
+            }
+        }
+        .background(Theme.chrome)
     }
 }

@@ -2,124 +2,276 @@ import SwiftUI
 
 // MARK: - Appearance
 
+/// Theme, mode, accent, shape and layout: everything about how the app looks.
+/// Drawn with the app's own controls, so the screen previews what it sets.
 struct AppearanceSettingsView: View {
 
     @EnvironmentObject private var settings: AppSettings
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
-    private let swatchColumns = [GridItem(.adaptive(minimum: 64), spacing: 12)]
+    private let swatchColumns = [GridItem(.adaptive(minimum: 58), spacing: 10)]
 
     var body: some View {
-        List {
-            Section {
-                HStack(spacing: 10) {
-                    ForEach(AppearanceMode.allCases) { mode in
-                        AppearanceTile(mode: mode, isSelected: settings.appearance == mode) {
-                            Haptics.selectionChanged()
-                            settings.appearance = mode
-                        }
-                    }
-                }
-                .padding(.vertical, 6)
-                .listRowBackground(Theme.card)
-            } header: {
-                SettingsSectionHeader("Mode")
-            } footer: {
-                Text("System follows your device, switching to dark at night if you’ve set it to.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.textTertiary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                themeSection
+                modeSection
+                accentSection
+                shapeSection
+                if sizeClass != .regular { tabsSection }
             }
+            .screenPadding()
+            .padding(.top, 8)
+            .padding(.bottom, 48)
+        }
+        .background(Theme.background)
+        .studioNavigationBar("Appearance", subtitle: Theme.preset.label)
+        .toggleStyle(StudioToggleStyle())
+    }
 
-            Section {
-                LazyVGrid(columns: swatchColumns, spacing: 14) {
-                    ForEach(AccentChoice.allCases) { choice in
-                        AccentSwatch(choice: choice, isSelected: settings.accent == choice) {
-                            Haptics.selectionChanged()
-                            settings.accent = choice
-                        }
-                    }
+    // MARK: Theme
+
+    private var themeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StudioLabel("Theme").padding(.leading, 4)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                ThemeCard(
+                    title: "Automatic",
+                    blurb: settings.isNorthemTeam
+                        ? "You’re on the Northem team, so this is Northem Productions."
+                        : "Screenplay Studio. Northem team members get Northem Productions.",
+                    preset: ThemeEngine.automaticPreset,
+                    isSelected: settings.theme == .automatic
+                ) { select(.automatic) }
+
+                ForEach(ThemePreset.allCases) { preset in
+                    ThemeCard(
+                        title: preset.label,
+                        blurb: preset.blurb,
+                        preset: preset,
+                        isSelected: settings.theme.preset == preset
+                    ) { select(ThemeChoice(rawValue: preset.rawValue) ?? .automatic) }
                 }
-                .padding(.vertical, 8)
-                .listRowBackground(Theme.card)
-            } header: {
-                SettingsSectionHeader("Accent colour")
-            } footer: {
-                Text("Used for buttons, the current line in the script, and anything selected.")
-                    .font(.caption)
-                    .foregroundStyle(Theme.textTertiary)
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationTitle("Appearance")
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func select(_ choice: ThemeChoice) {
+        Haptics.selectionChanged()
+        // A new theme brings its own shape, unless the user set one.
+        settings.theme = choice
+    }
+
+    // MARK: Mode
+
+    private var modeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StudioLabel("Mode").padding(.leading, 4)
+            StudioSegmented(
+                selection: $settings.appearance,
+                options: AppearanceMode.allCases,
+                title: { $0.label },
+                symbol: { $0.symbol },
+                height: 44
+            )
+            Text("System follows your device, switching to dark at night if you’ve set it to.")
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    // MARK: Accent
+
+    private var accentSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StudioLabel("Accent colour").padding(.leading, 4)
+            LazyVGrid(columns: swatchColumns, spacing: 12) {
+                ForEach(AccentChoice.allCases) { choice in
+                    AccentSwatch(choice: choice, isSelected: settings.accent == choice) {
+                        Haptics.selectionChanged()
+                        settings.accent = choice
+                    }
+                }
+            }
+            .padding(12)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous).strokeBorder(Theme.border))
+            Text("Theme uses the theme’s own colour: Northem orange, or Screenplay Studio ember.")
+                .font(.caption)
+                .foregroundStyle(Theme.textTertiary)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    // MARK: Shape and type
+
+    private var shapeSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StudioLabel("Shape & type").padding(.leading, 4)
+            StudioSegmented(
+                selection: Binding(get: { settings.corners }, set: { settings.corners = $0 }),
+                options: CornerStyle.allCases,
+                title: { $0.label },
+                height: 44
+            )
+            StudioSegmented(
+                selection: $settings.density,
+                options: Density.allCases,
+                title: { $0.label },
+                height: 44
+            )
+            StudioPanel {
+                Toggle(isOn: Binding(get: { settings.uppercaseLabels }, set: { settings.uppercaseLabels = $0 })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Capital headings")
+                            .foregroundStyle(Theme.textPrimary)
+                        Text("Titles, labels and buttons in capitals, the Northem house style.")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textTertiary)
+                    }
+                }
+                .padding(14)
+                RowDivider()
+                StudioRow(symbol: "arrow.counterclockwise", tint: Theme.textSecondary, title: "Use the theme’s shape and type", subtitle: nil) {
+                    settings.resetThemeShape()
+                }
+            }
+        }
+    }
+
+    // MARK: Tabs (iPhone)
+
+    private var tabsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StudioLabel("Tab bar").padding(.leading, 4)
+            StudioSegmented(
+                selection: $settings.tabBarStyle,
+                options: TabBarStyle.allCases,
+                title: { $0.label },
+                height: 44
+            )
+            StudioPanel(footer: "Projects and Settings always stay. Drag isn’t needed: tabs show in the order listed here.") {
+                Toggle(isOn: $settings.tabBarLabels) {
+                    Text("Show labels").foregroundStyle(Theme.textPrimary)
+                }
+                .padding(14)
+                ForEach([StudioTab.today, StudioTab.onSet]) { tab in
+                    RowDivider()
+                    Toggle(isOn: Binding(get: { settings.isTabShown(tab) }, set: { settings.setTab(tab, shown: $0) })) {
+                        HStack(spacing: 12) {
+                            ToolGlyph(symbol: tab.symbol, size: 30)
+                            Text(tab.title).foregroundStyle(Theme.textPrimary)
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                }
+            }
+        }
     }
 }
 
-private struct AppearanceTile: View {
-    let mode: AppearanceMode
+/// A theme as a little picture of the app in it.
+private struct ThemeCard: View {
+    let title: String
+    let blurb: String
+    let preset: ThemePreset
     let isSelected: Bool
     let action: () -> Void
 
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 8) {
-                preview
-                    .frame(height: 74)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(isSelected ? Theme.accent : Theme.border, lineWidth: isSelected ? 2.5 : 1)
-                    )
-                HStack(spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
+                ThemeThumbnail(preset: preset, dark: scheme == .dark)
+                    .frame(height: 84)
+                HStack(spacing: 6) {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(isSelected ? Theme.accent : Theme.textTertiary)
-                    Text(mode.label)
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
-                .font(.footnote.weight(.medium))
+                Text(blurb)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textTertiary)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.leading)
             }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+                    .strokeBorder(isSelected ? Theme.accent : Theme.border, lineWidth: isSelected ? 2 : 1)
+            )
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(mode.label)
+        .buttonStyle(PressableStyle(scale: 0.97))
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-
-    /// A miniature page in the mode's colours. System shows both, split.
-    @ViewBuilder
-    private var preview: some View {
-        switch mode {
-        case .light:  MiniPage(dark: false)
-        case .dark:   MiniPage(dark: true)
-        case .system:
-            HStack(spacing: 0) {
-                MiniPage(dark: false)
-                MiniPage(dark: true)
-            }
-        }
     }
 }
 
-private struct MiniPage: View {
+/// A miniature screen in a preset's colours, built from fixed values so it
+/// shows that preset whatever theme is on now.
+private struct ThemeThumbnail: View {
+    let preset: ThemePreset
     let dark: Bool
 
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Rectangle().fill(dark ? Color(hex: 0x0F0F1C) : Color.white)
-            VStack(alignment: .leading, spacing: 5) {
-                Capsule().fill(Theme.accent).frame(width: 26, height: 4)
-                ForEach([0.8, 0.6, 0.7], id: \.self) { width in
-                    Capsule()
-                        .fill(dark ? Color.white.opacity(0.35) : Color.black.opacity(0.25))
-                        .frame(height: 3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .scaleEffect(x: width, anchor: .leading)
-                }
-            }
-            .padding(10)
+    private var colors: (bg: Color, card: Color, text: Color, accent: Color, radius: CGFloat) {
+        switch preset {
+        case .studio:
+            return dark ? (Color(hex: 0x070710), Color(hex: 0x0F0F1C), Color(hex: 0xF4F4FC), Color(hex: 0xFF5F1F), 6)
+                        : (Color(hex: 0xF2F2F7), Color.white, Color(hex: 0x0F0F1C), Color(hex: 0xE54E15), 6)
+        case .northem:
+            return dark ? (Color(hex: 0x0D0C0B), Color(hex: 0x1D1B1A), Color(hex: 0xF4F1EE), Color(hex: 0xFF5A1F), 1)
+                        : (Color(hex: 0xF4F1EE), Color.white, Color(hex: 0x141210), Color(hex: 0xC2410C), 1)
+        case .noir:
+            return dark ? (Color.black, Color(hex: 0x0C0C0C), Color.white, Color(hex: 0xFF6A2B), 6)
+                        : (Color.white, Color(hex: 0xF5F5F5), Color.black, Color(hex: 0xD9480F), 6)
+        case .daylight:
+            return dark ? (Color(hex: 0x101010), Color(hex: 0x1B1B1B), Color.white, Color(hex: 0xFB923C), 3)
+                        : (Color.white, Color.white, Color.black, Color(hex: 0xC2410C), 3)
         }
+    }
+
+    var body: some View {
+        let c = colors
+        ZStack(alignment: .topLeading) {
+            c.bg
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 4) {
+                    if preset == .northem {
+                        Rectangle().fill(c.accent).frame(width: 5, height: 5)
+                        Rectangle().fill(Color(hex: dark ? 0xE0B84B : 0x8C6A12)).frame(width: 22, height: 3)
+                    } else {
+                        Capsule().fill(c.text.opacity(0.4)).frame(width: 26, height: 3)
+                    }
+                }
+                RoundedRectangle(cornerRadius: c.radius).fill(c.text).frame(width: 46, height: 6)
+                HStack(spacing: 5) {
+                    ForEach(0..<2, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: c.radius)
+                            .fill(c.card)
+                            .overlay(RoundedRectangle(cornerRadius: c.radius).strokeBorder(c.text.opacity(0.12)))
+                            .overlay(alignment: .topLeading) {
+                                RoundedRectangle(cornerRadius: max(1, c.radius - 2)).fill(c.accent.opacity(0.85))
+                                    .frame(width: 10, height: 10).padding(5)
+                            }
+                    }
+                }
+                RoundedRectangle(cornerRadius: c.radius).fill(c.accent).frame(height: 10)
+            }
+            .padding(8)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: max(2, Theme.cornerRadiusSmall), style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: max(2, Theme.cornerRadiusSmall), style: .continuous).strokeBorder(Theme.border))
+        .accessibilityHidden(true)
     }
 }
 
@@ -131,29 +283,36 @@ private struct AccentSwatch: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                Circle()
+                RoundedRectangle(cornerRadius: Theme.isNorthem ? 3 : 19, style: .continuous)
                     .fill(choice.color)
                     .frame(width: 38, height: 38)
                     .overlay {
+                        if choice == .theme {
+                            Image(systemName: "sparkles")
+                                .font(.footnote.weight(.bold))
+                                .foregroundStyle(.white.opacity(isSelected ? 0 : 0.9))
+                        }
                         if isSelected {
                             Image(systemName: "checkmark")
                                 .font(.footnote.weight(.bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(choice.color.readableForeground)
                         }
                     }
-                    .padding(3)
                     .overlay(
-                        Circle().strokeBorder(isSelected ? choice.color : .clear, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: Theme.isNorthem ? 5 : 22, style: .continuous)
+                            .strokeBorder(isSelected ? choice.color : .clear, lineWidth: 2)
+                            .padding(-4)
                     )
                 Text(choice.label)
-                    .font(.caption2)
+                    .font(.caption2.weight(.medium))
                     .foregroundStyle(isSelected ? Theme.textPrimary : Theme.textTertiary)
+                    .lineLimit(1)
             }
-            .frame(minWidth: Theme.minTouchTarget, minHeight: Theme.minTouchTarget)
+            .frame(maxWidth: .infinity, minHeight: 64)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(choice.label)
+        .accessibilityLabel("\(choice.label) accent")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }

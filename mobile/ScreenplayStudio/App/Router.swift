@@ -17,21 +17,41 @@ final class Router: ObservableObject {
 
     // MARK: - Compact (iPhone): tabs
 
-    enum Tab: Hashable {
-        case projects, today, settings
-    }
+    typealias Tab = StudioTab
 
     @Published var selectedTab: Tab = .projects
     @Published var projectsPath = NavigationPath()
     @Published var todayPath = NavigationPath()
+    @Published var onSetPath = NavigationPath()
     @Published var settingsPath = NavigationPath()
+
+    // MARK: - Chrome
+
+    /// Screens that want the whole display (the script editor, the slate)
+    /// register here while they're showing; the tab bar steps aside, and the
+    /// iPad sidebar collapses to its rail.
+    @Published private(set) var chromeHiders: Set<String> = []
+
+    var isChromeHidden: Bool { !chromeHiders.isEmpty }
+
+    /// Nothing but the current screen: set while the slate's board is up, so
+    /// it covers the iPad sidebar as well as the tab bar.
+    @Published var isImmersive = false
+
+    func hideChrome(_ token: String) {
+        if !chromeHiders.contains(token) { chromeHiders.insert(token) }
+    }
+
+    func showChrome(_ token: String) {
+        if chromeHiders.contains(token) { chromeHiders.remove(token) }
+    }
 
     // MARK: - Regular (iPad): sidebar and detail
 
     /// A sidebar destination. Projects are referenced by id so the selection
     /// survives the project's row being refreshed with new data.
     enum SidebarItem: Hashable {
-        case today, projects, project(String), settings
+        case today, projects, onSet, project(String), settings
     }
 
     /// Set by the shell: true while the sidebar layout is showing.
@@ -78,6 +98,8 @@ final class Router: ObservableObject {
                 if let project = projectLookup(id) { projectsPath.append(project) }
             case .today:
                 selectedTab = .today
+            case .onSet:
+                selectedTab = .onSet
             case .settings:
                 selectedTab = .settings
             default:
@@ -91,6 +113,7 @@ final class Router: ObservableObject {
         switch tab {
         case .projects: return .projects
         case .today:    return .today
+        case .onSet:    return .onSet
         case .settings: return .settings
         }
     }
@@ -114,6 +137,7 @@ final class Router: ObservableObject {
         switch selectedTab {
         case .projects: projectsPath.append(value)
         case .today:    todayPath.append(value)
+        case .onSet:    onSetPath.append(value)
         case .settings: settingsPath.append(value)
         }
     }
@@ -159,6 +183,9 @@ final class Router: ObservableObject {
         case .today:
             guard !todayPath.isEmpty else { return }
             todayPath.removeLast(todayPath.count)
+        case .onSet:
+            guard !onSetPath.isEmpty else { return }
+            onSetPath.removeLast(onSetPath.count)
         case .settings:
             guard !settingsPath.isEmpty else { return }
             settingsPath.removeLast(settingsPath.count)
@@ -186,6 +213,34 @@ enum ProjectRoute: Hashable {
     case slateScene(id: String)
     case documents
     case gear
+}
+
+/// The places in the app's top level: tabs on iPhone, the top of the
+/// sidebar on iPad.
+enum StudioTab: String, CaseIterable, Identifiable, Hashable {
+    case projects, today, onSet, settings
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .projects: return "Projects"
+        case .today:    return "Today"
+        case .onSet:    return "On Set"
+        case .settings: return "Settings"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .projects: return "film.stack"
+        case .today:    return "calendar.day.timeline.left"
+        case .onSet:    return "camera.aperture"
+        case .settings: return "slider.horizontal.3"
+        }
+    }
+
+    static let defaultOrder: [StudioTab] = [.projects, .today, .onSet, .settings]
 }
 
 /// Destinations inside Settings.

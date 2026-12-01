@@ -139,8 +139,7 @@ struct TodayView: View {
         .background(Theme.background)
         .refreshable { await model.refresh() }
         .navigationTitle("Today")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbarBackground(Theme.background, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Project.self) { project in
             ProjectHubView(project: project)
         }
@@ -150,13 +149,14 @@ struct TodayView: View {
     // MARK: - Greeting
 
     private var greeting: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(Self.greetingText())
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Theme.textPrimary)
-            Text(Self.dateText())
-                .font(.subheadline)
-                .foregroundStyle(Theme.textTertiary)
+        StudioHeader(
+            title: Self.greetingText(),
+            eyebrow: Self.dateText(),
+            subtitle: model.today.isEmpty ? "Nothing scheduled today." : "\(model.today.count) thing\(model.today.count == 1 ? "" : "s") on today."
+        ) {
+            IconButton(symbol: "arrow.clockwise", label: "Refresh", style: .outline) {
+                Task { await model.refresh() }
+            }
         }
         .accessibilityElement(children: .combine)
     }

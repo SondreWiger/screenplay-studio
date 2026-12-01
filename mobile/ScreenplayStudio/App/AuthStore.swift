@@ -136,6 +136,7 @@ final class AuthStore: ObservableObject {
         await LocalCache.shared.clearAll()
         profile = nil
         AppSettings.shared.lastProjectID = ""
+        AppSettings.shared.setNorthemTeam(false)
         phase = .signedOut
         Haptics.tap()
     }

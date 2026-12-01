@@ -21,6 +21,11 @@ struct ProjectsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.rowSpacing) {
+                header
+                if !model.projects.isEmpty {
+                    SearchField(text: $model.searchText, prompt: "Search projects")
+                        .padding(.bottom, 2)
+                }
                 if !model.projects.isEmpty {
                     StatusFilterRow(
                         selected: $model.statusFilter,
@@ -38,28 +43,8 @@ struct ProjectsView: View {
         .background(Theme.background)
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await model.refresh() }
-        .searchable(
-            text: $model.searchText,
-            placement: .navigationBarDrawer(displayMode: .automatic),
-            prompt: "Search projects"
-        )
         .navigationTitle("Projects")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbarBackground(Theme.background, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    Haptics.tap()
-                    router.requestNewProject()
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.body.weight(.semibold))
-                        .tappableArea()
-                }
-                .accessibilityLabel("New project")
-                .help("New Project (⌘N)")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: Project.self) { project in
             ProjectHubView(project: project)
         }
@@ -100,6 +85,19 @@ struct ProjectsView: View {
         } message: {
             Text("Its script, scenes, shots and schedule are deleted for everyone on the project. This can’t be undone.")
         }
+    }
+
+    private var header: some View {
+        StudioHeader(
+            title: "Projects",
+            eyebrow: settings.isNorthemTeam ? "Northem Productions" : "Screenplay Studio",
+            subtitle: model.projects.isEmpty ? nil : "\(model.projects.count) project\(model.projects.count == 1 ? "" : "s")"
+        ) {
+            IconButton(symbol: "plus", label: "New project", style: .filled) {
+                router.requestNewProject()
+            }
+        }
+        .padding(.bottom, 6)
     }
 
     /// Pinned projects first (in pin order), then everything else.

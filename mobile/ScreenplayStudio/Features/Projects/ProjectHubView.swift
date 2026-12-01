@@ -375,30 +375,8 @@ struct ProjectHubView: View {
 
     // MARK: - Navigation
 
-    @ViewBuilder
     private func destination(for route: ProjectRoute) -> some View {
-        switch route {
-        case .editor(let scriptID, let scriptTitle):
-            ScriptEditorView(projectID: project.id, scriptID: scriptID, scriptTitle: scriptTitle)
-        case .scenes:
-            ScenesView(projectID: project.id)
-        case .shots:
-            ShotsView(projectID: project.id)
-        case .schedule:
-            ScheduleView(projectID: project.id, projectTitle: project.title)
-        case .characters:
-            CharactersView(projectID: project.id)
-        case .slate:
-            SlateView(projectID: project.id, projectTitle: project.title)
-        case .slateShot(let id):
-            SlateView(projectID: project.id, projectTitle: project.title, initialShotID: id)
-        case .slateScene(let id):
-            SlateView(projectID: project.id, projectTitle: project.title, initialSceneID: id)
-        case .documents:
-            DocumentsView(projectID: project.id)
-        case .gear:
-            GearView(projectID: project.id)
-        }
+        ProjectRouteView(project: project, route: route)
     }
 
     /// Opening the editor may need to create the project's first draft, so the
@@ -567,5 +545,37 @@ private struct NextUpCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Where each `ProjectRoute` goes. Shared by the project hub and On Set, so
+/// a shot list opened from either can push the slate.
+struct ProjectRouteView: View {
+    let project: Project
+    let route: ProjectRoute
+
+    var body: some View {
+        switch route {
+        case .editor(let scriptID, let scriptTitle):
+            ScriptEditorView(projectID: project.id, scriptID: scriptID, scriptTitle: scriptTitle)
+        case .scenes:
+            ScenesView(projectID: project.id)
+        case .shots:
+            ShotsView(projectID: project.id)
+        case .schedule:
+            ScheduleView(projectID: project.id, projectTitle: project.title)
+        case .characters:
+            CharactersView(projectID: project.id)
+        case .slate:
+            SlateView(projectID: project.id, projectTitle: project.title)
+        case .slateShot(let id):
+            SlateView(projectID: project.id, projectTitle: project.title, initialShotID: id)
+        case .slateScene(let id):
+            SlateView(projectID: project.id, projectTitle: project.title, initialSceneID: id)
+        case .documents:
+            DocumentsView(projectID: project.id)
+        case .gear:
+            GearView(projectID: project.id)
+        }
     }
 }

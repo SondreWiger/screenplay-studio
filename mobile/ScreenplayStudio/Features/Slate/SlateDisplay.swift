@@ -60,6 +60,17 @@ enum OrientationLock {
         }
     }
 
+    /// Turn an iPhone to landscape for the full-screen board, as if it had
+    /// been turned by hand. Rotating back is still allowed.
+    static func requestLandscape() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        mask = .allButUpsideDown
+        for scene in windowScenes where !scene.interfaceOrientation.isLandscape {
+            scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
+        }
+    }
+
     /// Turn back to portrait without locking it, so turning the phone
     /// sideways again still works.
     static func requestPortrait() {

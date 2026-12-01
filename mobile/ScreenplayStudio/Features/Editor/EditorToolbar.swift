@@ -13,6 +13,9 @@ struct EditorToolbar: View {
     let onSelectType: (ScriptElementType) -> Void
     let onSelectCharacter: (String) -> Void
     let onDismissKeyboard: () -> Void
+    /// Deletes the line being written (it used to hide in a long-press menu,
+    /// which fought text selection).
+    var onDeleteLine: (() -> Void)? = nil
 
     private var currentType: ScriptElementType? {
         focusedElement?.elementType
@@ -84,6 +87,21 @@ struct EditorToolbar: View {
                 .overlay(Theme.border)
                 .frame(height: 30)
 
+            if let onDeleteLine {
+                Button {
+                    Haptics.tap()
+                    onDeleteLine()
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 44, height: Theme.minTouchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete this line")
+            }
+
             Button {
                 onDismissKeyboard()
             } label: {
@@ -111,14 +129,16 @@ struct EditorToolbar: View {
                 Text(type.shortLabel)
                     .font(.footnote.weight(.semibold))
             }
-            .foregroundStyle(isCurrent ? .white : Theme.textSecondary)
+            .foregroundStyle(isCurrent ? Theme.onAccent : Theme.textSecondary)
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
             .background(
-                Capsule().fill(isCurrent ? Theme.accent : Theme.card)
+                RoundedRectangle(cornerRadius: Theme.cornerRadiusTag > 50 ? 18 : Theme.cornerRadiusTag + 2, style: .continuous)
+                    .fill(isCurrent ? Theme.accent : Theme.card)
             )
             .overlay(
-                Capsule().strokeBorder(isCurrent ? .clear : Theme.border, lineWidth: 1)
+                RoundedRectangle(cornerRadius: Theme.cornerRadiusTag > 50 ? 18 : Theme.cornerRadiusTag + 2, style: .continuous)
+                    .strokeBorder(isCurrent ? .clear : Theme.border, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)

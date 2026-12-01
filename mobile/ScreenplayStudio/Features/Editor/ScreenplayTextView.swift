@@ -64,7 +64,11 @@ struct ScreenplayTextView: UIViewRepresentable {
     func updateUIView(_ textView: UITextView, context: Context) {
         context.coordinator.parent = self
 
-        if textView.text != text {
+        // Never overwrite text mid-composition (Japanese, Chinese, dictation,
+        // a pending autocorrection): the view is ahead of the binding then.
+        var replacedText = false
+        if textView.markedTextRange == nil, textView.text != text {
+            replacedText = true
             // Preserve the caret across an external text change (undo, autosave
             // normalisation) instead of dumping it at the end.
             let selected = textView.selectedRange
@@ -76,7 +80,14 @@ struct ScreenplayTextView: UIViewRepresentable {
             )
         }
 
-        apply(style: textView)
+        // Re-style only when the style changed. Re-stamping the attributed text
+        // on every keystroke reset autocorrect, predictive text and undo, and
+        // made typing feel sticky.
+        let styleKey = "\(elementType)|\(fontSize)|\(lineSpacingFactor)"
+        if context.coordinator.styleKey != styleKey || replacedText, textView.markedTextRange == nil {
+            context.coordinator.styleKey = styleKey
+            apply(style: textView)
+        }
 
         if isFocused, !textView.isFirstResponder {
             textView.becomeFirstResponder()
@@ -159,6 +170,8 @@ struct ScreenplayTextView: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: ScreenplayTextView
+        /// The style last applied, so `updateUIView` only re-styles on change.
+        var styleKey = ""
         private var lastReportedHeight: CGFloat = 0
 
         init(parent: ScreenplayTextView) {

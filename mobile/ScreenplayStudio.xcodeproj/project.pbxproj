@@ -194,6 +194,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Attach reference photos to scenes, locations and storyboard frames.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Sun & light uses where you are to work out sunrise, sunset and golden hour. It is only used on this device.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The slate listens to timecode from a sound recorder plugged into the audio input, so the board matches it.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach reference photos to scenes, locations and storyboard frames.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -237,6 +238,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Attach reference photos to scenes, locations and storyboard frames.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Sun & light uses where you are to work out sunrise, sunset and golden hour. It is only used on this device.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The slate listens to timecode from a sound recorder plugged into the audio input, so the board matches it.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Attach reference photos to scenes, locations and storyboard frames.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
