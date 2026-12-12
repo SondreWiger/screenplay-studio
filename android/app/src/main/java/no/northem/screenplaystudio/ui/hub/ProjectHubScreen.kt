@@ -181,6 +181,7 @@ fun ProjectHubScreen(
         Tool("schedule", "Schedule", "${state.events.size} events", Icons.Outlined.CalendarMonth, Color(0xFF22C55E)),
         Tool("characters", "Characters", "${state.characters.size} characters", Icons.Outlined.Groups, Color(0xFFEC4899)),
         Tool("slate", "Slate", "Clapperboard — marks takes onto the shot list", Icons.Outlined.Movie, Color(0xFFF59E0B)),
+        Tool("sides", "Sides", "Today's pages, kept for offline", Icons.Outlined.Description, Color(0xFFA3A3A3)),
         Tool("documents", "Documents", "${state.documents.size} documents · treatments, notes, research", Icons.Outlined.Article, Color(0xFF3B82F6)),
         Tool("gear", "Gear", "${state.gear.size} items · ${state.checkouts.size} checked out", Icons.Outlined.Inventory2, Color(0xFF14B8A6)),
     )

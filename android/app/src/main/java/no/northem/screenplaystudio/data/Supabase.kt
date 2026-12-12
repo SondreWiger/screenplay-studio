@@ -159,6 +159,27 @@ object Supabase {
         return send(builder.build())
     }
 
+    /** A binary download from the website's API (a PDF), signed in as the current user. */
+    suspend fun siteBytes(path: String): ByteArray {
+        val token = validAccessToken()
+        val request = Request.Builder().url("${BuildConfig.SITE_URL}$path").header("Authorization", "Bearer $token").build()
+        return withContext(Dispatchers.IO) {
+            try {
+                http.newCall(request).execute().use { response ->
+                    val bytes = response.body.bytes()
+                    if (!response.isSuccessful) throw SupabaseException(errorMessage(String(bytes), response.code), response.code)
+                    bytes
+                }
+            } catch (e: UnknownHostException) {
+                throw SupabaseException("You're offline.", offline = true)
+            } catch (e: SupabaseException) {
+                throw e
+            } catch (e: IOException) {
+                throw SupabaseException(e.message ?: "Network error.", offline = true)
+            }
+        }
+    }
+
     suspend fun validAccessToken(): String {
         if (demo) return "demo"
         val current = _session.value ?: throw SupabaseException("Sign in to continue.", 401)

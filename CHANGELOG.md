@@ -9,6 +9,7 @@
 ### Sides
 - New Sides tab under Shoot Day: preview the pages a shoot day needs (from Day Pack, or any scene numbers), with every other scene on those pages struck through and the page numbers of the script
 - Send sides to everyone on the project (Pro, owner or admin). Sent sides always print from the current script, with the current revision colour
+- iPhone, iPad and Android: a Sides tool (On Set on iOS, the project hub on Android) lists sent sides with today's first; each PDF is kept on the device once opened, so it opens on set without signal
 - Run `supabase db push` (migration `20261212140000_sides.sql`)
 
 ### Fewer, bigger tools

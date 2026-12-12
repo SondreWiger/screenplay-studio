@@ -21,6 +21,7 @@ import no.northem.screenplaystudio.ui.schedule.ScheduleScreen
 import no.northem.screenplaystudio.ui.schedule.TodayScreen
 import no.northem.screenplaystudio.ui.settings.SettingsScreen
 import no.northem.screenplaystudio.ui.shots.ShotsScreen
+import no.northem.screenplaystudio.ui.sides.SidesScreen
 import no.northem.screenplaystudio.ui.slate.SlateScreen
 
 object Routes {
@@ -76,6 +77,7 @@ fun AppNavHost(nav: NavHostController) {
             DocumentsScreen(e.arguments?.getString("id").orEmpty(), back, initialDocumentId = e.arguments?.getString("doc"))
         }
         composable("project/{id}/gear") { e -> GearScreen(e.arguments?.getString("id").orEmpty(), back) }
+        composable("project/{id}/sides") { e -> SidesScreen(e.arguments?.getString("id").orEmpty(), back) }
     }
 }
 
