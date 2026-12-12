@@ -47,6 +47,12 @@ Swift and Kotlin clients follow the same steps and the same key algorithm. `docs
 - Realtime row events only trigger a pull in op-log mode; applying them as rows would look like local edits.
 - Tests: `mobile/SyncTests/run.sh` on a Mac (no Xcode test target needed).
 
+### Android (`android/app/src/main/java/no/northem/screenplaystudio/data/sync/`)
+
+- `SortKeys.kt`, `SyncOps.kt`, `ScriptSyncClient.kt`: the same client again, in Kotlin (kotlinx.serialization, plain JVM).
+- `ScriptOpLog.kt`: the editor bridge (`ui/editor/EditorViewModel.kt`), snapshot and queue in `filesDir/script-sync/`, transport through `Supabase.site()` to `/api/sync/scripts/:id`.
+- Tests: `SyncClientTest` (`./gradlew :app:testDebugUnitTest --tests '*SyncClientTest'`), checked against the same vectors.
+
 ## Rollout
 
 `scripts.sync_mode`: `legacy` → `dual` → `log`.

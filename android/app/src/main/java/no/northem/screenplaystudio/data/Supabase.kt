@@ -64,6 +64,9 @@ object Supabase {
 
     private lateinit var store: SessionStore
     private lateinit var cacheDir: File
+    /** Op-log snapshots and queues: unsent writing, so files, not cache. */
+    lateinit var syncDir: File
+        private set
     private val refreshLock = Mutex()
 
     private val _session = MutableStateFlow<AuthSession?>(null)
@@ -77,6 +80,7 @@ object Supabase {
     fun init(context: Context, demoMode: Boolean) {
         store = SessionStore(context)
         cacheDir = File(context.cacheDir, "supabase").apply { mkdirs() }
+        syncDir = File(context.filesDir, "script-sync").apply { mkdirs() }
         demo = demoMode && BuildConfig.DEBUG
         _session.value = if (demo) DemoData.session else store.load()
         SyncQueue.init(context)
@@ -144,6 +148,15 @@ object Supabase {
         setSession(null)
         clearCache()
         SyncQueue.clear()
+    }
+
+    /** A call to the website's API (`/api/...`) signed in as the current user. */
+    suspend fun site(path: String, body: String? = null): String {
+        val token = validAccessToken()
+        val builder = Request.Builder().url("${BuildConfig.SITE_URL}$path")
+            .header("Authorization", "Bearer $token")
+        if (body != null) builder.post(body.toRequestBody(jsonType))
+        return send(builder.build())
     }
 
     suspend fun validAccessToken(): String {

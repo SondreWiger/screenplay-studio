@@ -16,6 +16,7 @@ import no.northem.screenplaystudio.data.ScriptElement
 import no.northem.screenplaystudio.data.Supabase
 import no.northem.screenplaystudio.data.SupabaseException
 import no.northem.screenplaystudio.data.SyncQueue
+import no.northem.screenplaystudio.data.sync.ScriptOpLog
 import no.northem.screenplaystudio.ui.friendly
 
 enum class SaveState { SAVED, SAVING, OFFLINE, ERROR }
@@ -43,6 +44,14 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
     private val pending = mutableMapOf<String, Job>()
     private val cacheKey = Query("elements-$scriptId")
 
+    /**
+     * Set when the script syncs through the op log (`sync_mode` dual or log):
+     * edits go up as element ops that merge with other devices' offline work
+     * instead of row writes. See docs/sync.md.
+     */
+    private var opLog: ScriptOpLog? = null
+    private var opLogJob: Job? = null
+
     init {
         Supabase.cached(cacheKey, ScriptElement.serializer())?.let {
             elements.addAll(it); loading.value = false
@@ -65,6 +74,9 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
      * screen stops at the equality check.
      */
     private fun applyLive(change: RealtimeChange) {
+        // On the op log a row event is only a nudge to pull: applying the row
+        // here would read as our own edit on the next save.
+        if (opLog != null) return scheduleOpLog(400)
         val busy = { id: String -> id == focusId.value || id in pending }
         when (change.kind) {
             RealtimeChange.Kind.INSERT, RealtimeChange.Kind.UPDATE -> {
@@ -92,6 +104,7 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
     }
 
     fun load() = viewModelScope.launch {
+        if (opLog != null) { scheduleOpLog(0); loading.value = false; return@launch }
         try {
             val rows = Repository.fetchElements(scriptId)
             Supabase.writeKeyed(cacheKey.table, rows, ScriptElement.serializer())
@@ -102,11 +115,54 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
             }
             if (elements.isEmpty()) addFirst()
             error.value = null
+            enableOpLogIfNeeded()
         } catch (e: Exception) {
             error.value = friendly(e)
             if (elements.isEmpty()) addFirst()
         } finally {
             loading.value = false
+        }
+    }
+
+    /** Switch to the op log when the script asks for it, once no row write is pending. */
+    private suspend fun enableOpLogIfNeeded() {
+        if (opLog != null || !ScriptOpLog.isEnabled(scriptId)) return
+        if (pending.isNotEmpty() || SyncQueue.hasPending) return
+        val log = ScriptOpLog(scriptId)
+        val rows = runCatching { log.activate(elements.toList()) }.getOrNull() ?: return
+        if (!log.isReady || pending.isNotEmpty()) return
+        opLog = log
+        if (rows != elements.toList()) { elements.clear(); elements.addAll(rows) }
+    }
+
+    /** Op-log save: diff the rows into ops, push, and take everyone else's changes back. */
+    private fun scheduleOpLog(delayMs: Long = 800) {
+        val log = opLog ?: return
+        opLogJob?.cancel()
+        if (log.unsentCount > 0 || delayMs > 400) saveState.value = SaveState.SAVING
+        opLogJob = viewModelScope.launch {
+            delay(delayMs)
+            try {
+                val rows = log.sync { elements.toList() }
+                if (rows != elements.toList()) {
+                    // Keep the list object; swap only lines that changed.
+                    if (rows.size == elements.size) rows.forEachIndexed { i, r -> if (elements[i] != r) elements[i] = r }
+                    else { elements.clear(); elements.addAll(rows) }
+                }
+                if (log.client.conflicts.isNotEmpty()) {
+                    error.value = "Someone edited the same line while you were offline. Both versions are kept, one after the other."
+                    log.client.conflicts.clear()
+                }
+                Supabase.writeKeyed(cacheKey.table, elements.toList(), ScriptElement.serializer())
+                saveState.value = if (log.unsentCount > 0) SaveState.SAVING else SaveState.SAVED
+                if (log.unsentCount > 0) scheduleOpLog(1000)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.record(elements.toList()) // queued and stored on the device
+                saveState.value = if (e is SupabaseException && !e.offline && e.status in 400..499) SaveState.ERROR else SaveState.OFFLINE
+                scheduleOpLog(15_000)
+            }
         }
     }
 
@@ -182,6 +238,7 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
     private fun insertRemote(element: ScriptElement) = write { Repository.upsertElement(element) }
 
     private fun scheduleSave(id: String, immediate: Boolean = false) {
+        if (opLog != null) return scheduleOpLog(if (immediate) 50 else 800)
         pending[id]?.cancel()
         saveState.value = SaveState.SAVING
         pending[id] = viewModelScope.launch {
@@ -201,7 +258,12 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
     }
 
     /** [block] returns true when the write reached the server, false when it was queued offline. */
-    private fun write(block: suspend () -> Boolean) = viewModelScope.launch {
+    private fun write(block: suspend () -> Boolean) {
+        if (opLog != null) return scheduleOpLog(50)
+        writeRows(block)
+    }
+
+    private fun writeRows(block: suspend () -> Boolean) = viewModelScope.launch {
         saveState.value = SaveState.SAVING
         try { if (block()) markSaved() else saveState.value = SaveState.OFFLINE } catch (e: Exception) {
             saveState.value = if (e is SupabaseException && e.offline) SaveState.OFFLINE else SaveState.ERROR
@@ -216,6 +278,7 @@ class EditorViewModel(private val scriptId: String) : ViewModel() {
 
     /** Flush anything still waiting on its debounce — on leaving the screen. */
     fun flush() {
+        if (opLog != null) return scheduleOpLog(0)
         pending.keys.toList().forEach { scheduleSave(it, immediate = true) }
     }
 
