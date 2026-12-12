@@ -67,10 +67,13 @@ describe('getNavCategories via the flags', () => {
     getNavCategories('p1', getProjectNavFlags(project));
   const categories = (project: Record<string, string>) => nav(project).map((c) => c.category);
 
-  it('gives broadcast projects the On Air nav and no Pro Tools category', () => {
+  it('points old broadcast projects at the TVOS export, with no broadcast tools left', () => {
     const cats = categories({ project_type: 'tv_production' });
-    expect(cats).toContain('On Air');
+    expect(cats).not.toContain('On Air');
     expect(cats).not.toContain('Studio');
+    const hrefs = nav({ project_type: 'tv_production' }).flatMap((c) => c.items.map((i) => i.href));
+    expect(hrefs).toContain('/projects/p1/broadcast-export');
+    expect(hrefs.some((h) => /rundown|prompter|wire-desk/.test(h))).toBe(false);
   });
 
   it('gives every other project type a Pro Tools category', () => {

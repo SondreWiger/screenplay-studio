@@ -263,7 +263,6 @@ export const PROJECT_TYPE_OPTIONS: { value: ProjectType; label: string; descript
   { value: 'documentary', label: 'Documentary', description: 'Documentary films and series', icon: 'camera' },
   { value: 'educational', label: 'Course / Tutorial', description: 'Educational content and online courses', icon: 'book' },
   { value: 'livestream', label: 'Livestream', description: 'Live streaming content planning', icon: 'radio' },
-  { value: 'tv_production', label: 'TV Production', description: 'Professional broadcast & studio production', icon: 'broadcast' },
   { value: 'stage_play',    label: 'Stage Play',    description: 'Theatre productions, musicals and stage shows', icon: 'theater' },
   { value: 'novel',         label: 'Novel',         description: 'Books, novellas and short stories', icon: 'feather' },
 ];

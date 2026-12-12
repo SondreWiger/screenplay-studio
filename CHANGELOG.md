@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased (4.0)
+### Broadcast moved to TVOS
+- The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now
+- New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
+- The RTMP media server (`server/media-server.ts`, `Dockerfile.media-server`) is removed. The broadcast tables stay until 90 days after launch
+
 ### Foundations (not visible yet)
 - Every change to a script is now also recorded in an operation log, the base of offline sync on web, iPad, iPhone and Android. Run the migration `20261212120000_script_op_log.sql`
 - One pager with Final Draft's rules (sentence splits, (MORE)/(CONT'D), eighths) runs on the server, with a test harness for Final Draft exports

@@ -6,7 +6,8 @@ import { writeFountain } from './scripts';
 import { fillEmails } from '@/lib/private-profile';
 
 const SCRIPT_TYPES = ['screenplay', 'stageplay', 'episodic', 'sketch', 'comic', 'podcast', 'audio_drama', 'youtube', 'tiktok', 'videogame', 'novel'] as const;
-const PROJECT_TYPES = ['film', 'youtube', 'tiktok', 'podcast', 'audio_drama', 'documentary', 'educational', 'livestream', 'tv_production', 'stage_play', 'videogame', 'novel'] as const;
+// tv_production is gone in 4.0 (broadcast moved to TVOS); existing projects keep the type until their tables are dropped.
+const PROJECT_TYPES = ['film', 'youtube', 'tiktok', 'podcast', 'audio_drama', 'documentary', 'educational', 'livestream', 'stage_play', 'videogame', 'novel'] as const;
 const PROJECT_STATUS = ['development', 'pre_production', 'production', 'post_production', 'completed', 'archived'] as const;
 
 /** The project columns a client may change. Ownership and billing columns are deliberately absent. */

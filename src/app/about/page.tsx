@@ -139,7 +139,7 @@ export default async function AboutPage() {
               {[
                 { q: 'Who is this for?', a: 'Writers, directors, producers, stage companies, podcasters, content creators — anyone who uses a script as the foundation of their work.' },
                 { q: 'Is it really free?', a: 'The core platform is free with no time limit. Pro features (advanced exports, AI analysis, custom branding) are available as an optional subscription to keep the lights on.' },
-                { q: 'What formats do you support?', a: 'Feature film, TV (episodic & pilot), audio drama, stage play, podcast, content creation (YouTube, TikTok), and broadcast TV production.' },
+                { q: 'What formats do you support?', a: 'Feature film, TV (episodic & pilot), audio drama, stage play, podcast, and content creation (YouTube, TikTok). Live broadcast production lives in TVOS.' },
               ].map(({ q, a }) => (
                 <div key={q} className="rounded-xl p-5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
                   <p className="text-xs font-bold text-white/60 mb-1.5">{q}</p>

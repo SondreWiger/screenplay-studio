@@ -92,7 +92,7 @@ const TUTORIALS: TutorialSection[] = [
       { title: 'Use keyboard shortcuts', description: 'Tab to cycle between element types (action → character → dialogue → parenthetical). Enter twice for a new scene heading.' },
       { title: 'Manage revisions', description: 'Every save creates a revision point. Open the revision history to compare drafts, restore earlier versions, or track changes over time.' },
     ],
-    tips: ['The editor supports 7 script formats: Film, TV, Audio Drama, Stage, Podcast, Content, and Broadcast.', 'Export to PDF at any time with proper industry formatting.'],
+    tips: ['The editor supports script formats for film, TV, audio drama, stage, podcast and content.', 'Export to PDF at any time with proper industry formatting.'],
   },
   {
     id: 'characters',

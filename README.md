@@ -38,11 +38,8 @@ Free screenwriting and film pre-production software. A professional script edito
 - **Casting** — Character casting notes and actor management
 - **Submission Tracker** — Log agents, festivals, and production companies
 
-### 📺 Broadcast & TV
-- **Rundown** — Live production rundown editor
-- **Prompter** — Full-screen teleprompter
-- **Vision Mixer** — Multi-source broadcast monitoring
-- **Wire Desk** — News assignment editor
+### 📺 Broadcast
+Live TV production (rundowns, prompter, vision mixing, wire desk) moved to TVOS in 4.0. Old broadcast projects can export their data from the project's "Moved to TVOS" page.
 
 ### 🎙️ Audio Drama
 - **Sound Design** — Cue sheet and sound design notes

@@ -166,58 +166,24 @@ function filmNav(p: string, isEpisodic: boolean, isViewer: boolean): NavCategory
   ];
 }
 
+/**
+ * TV production projects: broadcast moved to TVOS in 4.0. What's left is the
+ * script and the paperwork, plus the export of the old broadcast data.
+ */
 function tvNav(p: string): NavCategory[] {
   return [
     { category: '', items: [{ label: 'Overview', href: p, icon: 'overview', always: true }] },
     {
-      category: 'Pre-Production',
-      items: [
-        { label: 'Wire Desk', href: `${p}/wire-desk`, icon: 'wiredesk', always: true },
-        { label: 'Idea Starter', href: `${p}/idea-starter`, icon: 'idea-starter', always: true },
-        { label: 'Editorial Board', href: `${p}/editorial`, icon: 'editorial', always: true },
-        { label: 'Stories', href: `${p}/stories`, icon: 'stories', always: true },
-        { label: 'Contacts', href: `${p}/contacts`, icon: 'contacts', always: true },
-        { label: 'Schedule', href: `${p}/schedule`, icon: 'schedule', always: true },
-        { label: 'Checklist', href: `${p}/checklist`, icon: 'checklist', always: true },
-        { label: 'Documents', href: `${p}/documents`, icon: 'documents', always: true },
-      ],
+      category: 'Broadcast',
+      items: [{ label: 'Moved to TVOS', href: `${p}/broadcast-export`, icon: 'output', always: true }],
     },
     {
-      category: 'Scripting',
+      category: 'Writing',
       items: [
         { label: 'Script Editor', href: `${p}/script`, icon: 'script', always: true },
-        { label: 'Prompter', href: `${p}/prompter`, icon: 'prompter', always: true },
-        { label: 'Graphics / CG', href: `${p}/graphics`, icon: 'graphics', always: true },
-      ],
-    },
-    {
-      category: 'On Air',
-      items: [
-        { label: 'Rundown', href: `${p}/rundown`, icon: 'rundown', always: true },
-        { label: 'Vision Mixer', href: `${p}/vision-mixer`, icon: 'visionmixer', always: true },
-        { label: 'Master Control', href: `${p}/master-control`, icon: 'mastercontrol', always: true },
-        { label: 'Sources', href: `${p}/sources`, icon: 'sources', always: true },
-      ],
-    },
-    {
-      category: 'Distribution',
-      items: [
-        { label: 'Stream Ingest', href: `${p}/stream-ingest`, icon: 'streamingest', always: true },
-        { label: 'Output', href: `${p}/output`, icon: 'output', always: true },
-      ],
-    },
-    {
-      category: 'Monitoring',
-      items: [
-        { label: 'Multiviewer', href: `${p}/multiviewer`, icon: 'multiviewer', always: true },
-        { label: 'As-Run Log', href: `${p}/as-run`, icon: 'asrun', always: true },
-      ],
-    },
-    {
-      category: 'Infrastructure',
-      items: [
-        { label: 'Comms', href: `${p}/comms`, icon: 'comms', always: true },
-        { label: 'MOS Devices', href: `${p}/mos-devices`, icon: 'mosdevices', always: true },
+        { label: 'Idea Starter', href: `${p}/idea-starter`, icon: 'idea-starter', always: true },
+        { label: 'Schedule', href: `${p}/schedule`, icon: 'schedule', always: true },
+        { label: 'Documents', href: `${p}/documents`, icon: 'documents', always: true },
       ],
     },
     {
@@ -225,7 +191,6 @@ function tvNav(p: string): NavCategory[] {
       items: [
         { label: 'Chat', href: `${p}/chat`, icon: 'chat', collab: true },
         { label: 'Team', href: `${p}/team`, icon: 'team', collab: true },
-        { label: 'Set Quotes', href: `${p}/quotes`, icon: 'quotes', always: true },
       ],
     },
   ];
