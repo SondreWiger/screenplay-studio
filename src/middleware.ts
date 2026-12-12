@@ -4,7 +4,7 @@ import { updateSession } from '@/lib/supabase/middleware';
 // Paths that are entirely public — skip session refresh to avoid
 // an unnecessary Supabase roundtrip for unauthenticated visitors.
 const PUBLIC_PREFIXES = [
-  '/about', '/blog', '/legal', '/changelog', '/press', '/testimonials',
+  '/about', '/roadmap', '/blog', '/legal', '/changelog', '/press', '/testimonials',
   '/feedback', '/contribute', '/licenses', '/sitemap-visual', '/compare',
   '/translations', '/tutorials', '/quotes', '/api/rss', '/api/og', '/mcp/',
 ];
