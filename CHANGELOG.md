@@ -14,7 +14,7 @@
 - Every change to a script is now also recorded in an operation log, the base of offline sync on web, iPad, iPhone and Android. Run the migration `20261212120000_script_op_log.sql`
 - The web editor can save through the operation log, script by script (`sync_mode`), so offline edits from several devices merge instead of overwriting
 - One pager with Final Draft's rules (sentence splits, (MORE)/(CONT'D), eighths) runs on the server, with a test harness for Final Draft exports
-- Production lock: frozen scene numbers and pages, A-scenes, A-pages, coloured revision sets (Pro). Run the migration `20261212130000_production_lock.sql`
+- Production lock on the Revisions page: lock the script, issue Blue, Pink, Yellow… pages, and download only the changed pages as one PDF, with the revision header, scene numbers and asterisks (Pro). Frozen scene numbers and pages, A-scenes, A-pages. Run the migration `20261212130000_production_lock.sql`
 
 ## [3.1.0] - 2026-10-16
 ### Desktop app (Mac, Windows, Linux)

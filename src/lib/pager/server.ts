@@ -6,6 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import { paginate, type PagerElement } from './paginate';
+import { printPages } from './pdf';
 import { FINAL_DRAFT_A4, FINAL_DRAFT_LETTER, type PageLayout } from './layout';
 import {
   lockPages, revisePages, changedPageLabels, diffAgainstIssued, numberScenes, numberLockedScenes, revisionSet,
@@ -46,6 +47,41 @@ async function lastIssued(db: SupabaseClient, scriptId: string): Promise<Map<str
   const { data } = await db.from('script_revision_sets').select('issued_state').eq('script_id', scriptId)
     .order('set_number', { ascending: false }).limit(1).maybeSingle();
   return new Map(Object.entries((data?.issued_state ?? {}) as Record<string, LockedElementState>));
+}
+
+/** Pages with their lines, ready to print. */
+export async function printableScript(db: SupabaseClient, scriptId: string, onlyChanged: boolean) {
+  const { script, elements, layout } = await load(db, scriptId);
+  const { data: meta } = await db.from('scripts').select('title').eq('id', scriptId).maybeSingle();
+  if (!script.locked_at || !script.locked_pages) {
+    if (onlyChanged) throw new PagesError('Lock the script first: changed pages only exist after a lock', 409);
+    const numbered = numberScenes(elements);
+    const r = paginate(numbered, layout);
+    return {
+      pdf: printPages(r.pages.map((p) => ({ label: String(p.index), lines: p.lines })), {
+        layout, title: meta?.title, hideFirstPageNumber: true,
+        sceneNumbers: Object.fromEntries(numbered.map((e) => [e.id, e.sceneNumber])),
+      }),
+      title: meta?.title ?? 'Script',
+    };
+  }
+  const numbered = numberLockedScenes(elements);
+  const diff = diffAgainstIssued(numbered, await lastIssued(db, scriptId));
+  const changed = new Set(diff.changed);
+  const pages = revisePages(numbered, script.locked_pages, layout, (id) => changed.has(id), new Set(diff.removedNear));
+  const set = revisionSet(script.revision_set);
+  const d = new Date();
+  const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
+  const chosen = onlyChanged ? pages.filter((p) => p.changed) : pages;
+  if (!chosen.length) throw new PagesError('No pages changed since the last issued set', 409);
+  return {
+    pdf: printPages(chosen, {
+      layout, title: meta?.title, revised: changed, hideFirstPageNumber: !onlyChanged,
+      sceneNumbers: Object.fromEntries(numbered.map((e) => [e.id, e.sceneNumber])),
+      revisionHeader: `${set.label.toUpperCase()} REVISION - ${date}`,
+    }),
+    title: `${meta?.title ?? 'Script'}${onlyChanged ? ` ${set.label} pages` : ''}`,
+  };
 }
 
 /** Pages, labels, scene lengths and what changed since the last issued set. */

@@ -11,6 +11,8 @@ import { Button, Card, Badge, LoadingPage, Modal, toast, ToastContainer } from '
 import { timeAgo } from '@/lib/utils';
 import { diffLines, snapshotToLines, type SnapshotElement } from '@/lib/scripts/diff';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { ProductionLockPanel } from '@/components/versioning/ProductionLockPanel';
+import { useProjectStore } from '@/lib/stores';
 
 // Revisions (Diff Comparison) — free for everyone
 // Real snapshot-based revisions with side-by-side diff and restore.
@@ -61,6 +63,10 @@ export default function RevisionsPage() {
   const params = useParams();
   const projectId = params.id as string;
   const { user } = useAuth();
+  const { currentProject, members } = useProjectStore();
+  const myRole = members.find((m) => m.user_id === user?.id)?.role;
+  // Locking and issuing pages: owner or admin (the database checks too, and Pro)
+  const canManageLock = currentProject?.created_by === user?.id || myRole === 'owner' || myRole === 'admin';
 
   const [activeScript, setActiveScript] = useState<{ id: string; version: number; revision_color: string } | null>(null);
   const [revisions, setRevisions] = useState<Revision[]>([]);
@@ -288,6 +294,8 @@ export default function RevisionsPage() {
           </Button>
         </div>
       </div>
+
+      {activeScript && <ProductionLockPanel scriptId={activeScript.id} canManage={canManageLock} />}
 
       {/* No active script */}
       {!activeScript && (
