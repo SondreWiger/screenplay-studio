@@ -663,6 +663,12 @@ export interface Script {
    *   episode_color    – hex accent colour for this episode, e.g. '#7c3aed'
    */
   metadata?: Record<string, unknown>;
+  /** 4.0 sync rollout: 'legacy' row writes, 'dual'/'log' through the op log (docs/sync.md). */
+  sync_mode?: 'legacy' | 'dual' | 'log';
+  op_head?: number;
+  /** Production lock (4.0): set by lock_script(). */
+  locked_at?: string | null;
+  revision_set?: number;
   created_by: string;
   created_at: string;
   updated_at: string;

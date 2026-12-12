@@ -30,7 +30,7 @@ interface ParsedFile {
 const PROJECT_TYPE_MAP: Record<ScriptType, ProjectType> = {
   screenplay: 'film',
   stageplay: 'stage_play',
-  episodic: 'tv_production',
+  episodic: 'film',
   sketch: 'film',
   comic: 'film',
   podcast: 'podcast',

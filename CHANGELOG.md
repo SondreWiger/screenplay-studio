@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased (4.0)
+
+- Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
+### Broadcast moved to TVOS
+- The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now
+- New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
+- The RTMP media server (`server/media-server.ts`, `Dockerfile.media-server`) is removed. The broadcast tables stay until 90 days after launch
+
+### Sides
+- New Sides tab under Shoot Day: preview the pages a shoot day needs (from Day Pack, or any scene numbers), with every other scene on those pages struck through and the page numbers of the script
+- Send sides to everyone on the project (Pro, owner or admin). Sent sides always print from the current script, with the current revision colour
+- iPhone, iPad and Android: a Sides tool (On Set on iOS, the project hub on Android) lists sent sides with today's first; each PDF is kept on the device once opened, so it opens on set without signal
+- Run `supabase db push` (migration `20261212140000_sides.sql`)
+
+### Fewer, bigger tools
+- Tools that look at the same thing are now tabs of one page: Structure (Beat Sheet, Arcs, Corkboard, One-liner, Mind Map), Shoot Day (On Set, War Room, Day Pack, Camera Reports, Continuity), Reports, Cast, Revisions, Export, Team, Ideas, Breakdown, Share, Pitch, Submissions, and Branding inside Settings. A film project's sidebar goes from 58 entries to 36. Every old link still works
+- Retired: Script Analysis (AI), Invoice and Set Quotes. Old links redirect
+
+### Foundations (not visible yet)
+- Every change to a script is now also recorded in an operation log, the base of offline sync on web, iPad, iPhone and Android. Run the migration `20261212120000_script_op_log.sql`
+- The web editor can save through the operation log, script by script (`sync_mode`), so offline edits from several devices merge instead of overwriting
+- One pager with Final Draft's rules (sentence splits, (MORE)/(CONT'D), eighths) runs on the server, with a test harness for Final Draft exports
+- Production lock on the Revisions page: lock the script, issue Blue, Pink, Yellow… pages, and download only the changed pages as one PDF, with the revision header, scene numbers and asterisks (Pro). Frozen scene numbers and pages, A-scenes, A-pages. Run the migration `20261212130000_production_lock.sql`
+
 ## [3.1.0] - 2026-10-16
 ### Desktop app (Mac, Windows, Linux)
 - Your local projects now survive restarting the app. The bundled server used a new random port on every launch, and browser storage is per-port, so characters, ideas, shots and everything else saved in local mode started empty each time. It now keeps one port
@@ -19,6 +43,7 @@
 - The file system bridge is only available to the app's own pages
 
 ### iPhone & iPad app
+- Scripts on the new sync write through the same operation log as the web: offline edits on iPad, iPhone and Android merge with everyone else's line by line, and a line two people changed keeps both versions instead of one overwriting the other
 - Now a universal app with a real iPad layout: a sidebar with Projects, Today, pinned and recent projects, and the project beside it. Works in every orientation, Split View and Slide Over
 - On iPad the script is set on a sheet of paper at real screenplay margins
 - Hardware keyboard support: Tab / ⇧Tab to change element type, ⌥⌘1–8 for a specific type, ⌘N, ⌘S, ⌘J, ⌘1 / ⌘2 / ⌘, and more

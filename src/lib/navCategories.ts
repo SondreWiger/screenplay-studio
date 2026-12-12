@@ -42,7 +42,60 @@ export function getProjectNavFlags(
   };
 }
 
-export function getNavCategories(
+import { TOOL_GROUPS, RETIRED_TOOLS, groupOf, slugOf } from './tool-groups';
+
+type NavOptions = {
+  isTvProduction: boolean;
+  isAudioDrama: boolean;
+  isStagePlay: boolean;
+  isContentCreator: boolean;
+  isEpisodic: boolean;
+  isNovel?: boolean;
+  isViewer: boolean;
+};
+
+/**
+ * The sidebar for a project. 4.0: one entry per tool group (tool-groups.ts),
+ * retired tools removed. The page shows the group's other tools as tabs.
+ */
+export function getNavCategories(projectId: string, options: NavOptions): NavCategory[] {
+  const full = buildNavCategories(projectId, options);
+  const present = new Set(full.flatMap((c) => c.items.map((i) => slugOf(i.href))));
+  const seenGroups = new Set<string>();
+  return full
+    .map((cat) => ({
+      ...cat,
+      items: cat.items.flatMap((item): NavItem[] => {
+        const slug = slugOf(item.href);
+        if (slug in RETIRED_TOOLS) return [];
+        const g = groupOf(slug);
+        if (!g) return [item];
+        if (seenGroups.has(g.id)) return [];
+        seenGroups.add(g.id);
+        // The group's entry opens its first tab this project has.
+        const first = g.tabs.find((t) => present.has(t.slug))!;
+        const href = `/projects/${projectId}/${first.slug}`;
+        const label = g.id === 'settings' ? 'Settings' : g.tabs.filter((t) => present.has(t.slug)).length > 1 ? g.label : item.label;
+        return [{ ...item, href, label, icon: first.slug === slug ? item.icon : (full.flatMap((c) => c.items).find((i) => slugOf(i.href) === first.slug)?.icon ?? item.icon) }];
+      }),
+    }))
+    .filter((cat) => cat.items.length > 0);
+}
+
+/** Tabs for the page at `pathname`: the group's tools this project type has. */
+export function getToolTabs(projectId: string, options: NavOptions, pathname: string) {
+  const slug = pathname.split('/')[3] ?? '';
+  const g = groupOf(slug);
+  if (!g) return null;
+  const present = new Set(buildNavCategories(projectId, options).flatMap((c) => c.items.map((i) => slugOf(i.href))));
+  present.add(slug);
+  const tabs = g.tabs.filter((t) => present.has(t.slug)).map((t) => ({ ...t, href: `/projects/${projectId}/${t.slug}`, active: t.slug === slug }));
+  return tabs.length > 1 ? { group: g, tabs } : null;
+}
+
+export { TOOL_GROUPS };
+
+function buildNavCategories(
   projectId: string,
   options: {
     isTvProduction: boolean;
@@ -102,6 +155,7 @@ function filmNav(p: string, isEpisodic: boolean, isViewer: boolean): NavCategory
         { label: 'War Room', href: `${p}/production-overview`, icon: 'production-overview', production: true },
         { label: 'On Set', href: `${p}/onset`, icon: 'onset', production: true },
         { label: 'Day Pack', href: `${p}/schedule-pack`, icon: 'schedule-pack', production: true },
+        { label: 'Sides', href: `${p}/sides`, icon: 'sides', production: true },
         { label: 'Continuity', href: `${p}/continuity`, icon: 'continuity', production: true },
         { label: 'Day Out of Days', href: `${p}/dood`, icon: 'dood', production: true },
         { label: 'Table Read', href: `${p}/table-read`, icon: 'table-read', production: true },
@@ -166,58 +220,24 @@ function filmNav(p: string, isEpisodic: boolean, isViewer: boolean): NavCategory
   ];
 }
 
+/**
+ * TV production projects: broadcast moved to TVOS in 4.0. What's left is the
+ * script and the paperwork, plus the export of the old broadcast data.
+ */
 function tvNav(p: string): NavCategory[] {
   return [
     { category: '', items: [{ label: 'Overview', href: p, icon: 'overview', always: true }] },
     {
-      category: 'Pre-Production',
-      items: [
-        { label: 'Wire Desk', href: `${p}/wire-desk`, icon: 'wiredesk', always: true },
-        { label: 'Idea Starter', href: `${p}/idea-starter`, icon: 'idea-starter', always: true },
-        { label: 'Editorial Board', href: `${p}/editorial`, icon: 'editorial', always: true },
-        { label: 'Stories', href: `${p}/stories`, icon: 'stories', always: true },
-        { label: 'Contacts', href: `${p}/contacts`, icon: 'contacts', always: true },
-        { label: 'Schedule', href: `${p}/schedule`, icon: 'schedule', always: true },
-        { label: 'Checklist', href: `${p}/checklist`, icon: 'checklist', always: true },
-        { label: 'Documents', href: `${p}/documents`, icon: 'documents', always: true },
-      ],
+      category: 'Broadcast',
+      items: [{ label: 'Moved to TVOS', href: `${p}/broadcast-export`, icon: 'output', always: true }],
     },
     {
-      category: 'Scripting',
+      category: 'Writing',
       items: [
         { label: 'Script Editor', href: `${p}/script`, icon: 'script', always: true },
-        { label: 'Prompter', href: `${p}/prompter`, icon: 'prompter', always: true },
-        { label: 'Graphics / CG', href: `${p}/graphics`, icon: 'graphics', always: true },
-      ],
-    },
-    {
-      category: 'On Air',
-      items: [
-        { label: 'Rundown', href: `${p}/rundown`, icon: 'rundown', always: true },
-        { label: 'Vision Mixer', href: `${p}/vision-mixer`, icon: 'visionmixer', always: true },
-        { label: 'Master Control', href: `${p}/master-control`, icon: 'mastercontrol', always: true },
-        { label: 'Sources', href: `${p}/sources`, icon: 'sources', always: true },
-      ],
-    },
-    {
-      category: 'Distribution',
-      items: [
-        { label: 'Stream Ingest', href: `${p}/stream-ingest`, icon: 'streamingest', always: true },
-        { label: 'Output', href: `${p}/output`, icon: 'output', always: true },
-      ],
-    },
-    {
-      category: 'Monitoring',
-      items: [
-        { label: 'Multiviewer', href: `${p}/multiviewer`, icon: 'multiviewer', always: true },
-        { label: 'As-Run Log', href: `${p}/as-run`, icon: 'asrun', always: true },
-      ],
-    },
-    {
-      category: 'Infrastructure',
-      items: [
-        { label: 'Comms', href: `${p}/comms`, icon: 'comms', always: true },
-        { label: 'MOS Devices', href: `${p}/mos-devices`, icon: 'mosdevices', always: true },
+        { label: 'Idea Starter', href: `${p}/idea-starter`, icon: 'idea-starter', always: true },
+        { label: 'Schedule', href: `${p}/schedule`, icon: 'schedule', always: true },
+        { label: 'Documents', href: `${p}/documents`, icon: 'documents', always: true },
       ],
     },
     {
@@ -225,7 +245,6 @@ function tvNav(p: string): NavCategory[] {
       items: [
         { label: 'Chat', href: `${p}/chat`, icon: 'chat', collab: true },
         { label: 'Team', href: `${p}/team`, icon: 'team', collab: true },
-        { label: 'Set Quotes', href: `${p}/quotes`, icon: 'quotes', always: true },
       ],
     },
   ];

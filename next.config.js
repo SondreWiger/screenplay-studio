@@ -223,6 +223,14 @@ const nextConfig = {
       // Merged project tools: old links go straight to their replacements
       { source: '/projects/:id/review', destination: '/projects/:id/share', permanent: true },
       { source: '/projects/:id/versions', destination: '/projects/:id/revisions', permanent: true },
+      // 4.0: broadcast moved to TVOS. Old links land on the export page.
+      ...['wire-desk', 'editorial', 'stories', 'contacts', 'prompter', 'graphics', 'rundown', 'vision-mixer',
+        'master-control', 'sources', 'stream-ingest', 'output', 'multiviewer', 'as-run', 'comms', 'mos-devices']
+        .map((slug) => ({ source: `/projects/:id/${slug}`, destination: '/projects/:id/broadcast-export', permanent: true })),
+      // 4.0: retired tools (src/lib/tool-groups.ts RETIRED_TOOLS)
+      { source: '/projects/:id/ai-analysis', destination: '/projects/:id/reports', permanent: true },
+      { source: '/projects/:id/invoice', destination: '/projects/:id', permanent: true },
+      { source: '/projects/:id/quotes', destination: '/projects/:id', permanent: true },
     ];
   },
   poweredByHeader: false, // Remove X-Powered-By header

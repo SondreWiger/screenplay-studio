@@ -6,6 +6,7 @@ enum OnSetRoute: Hashable {
     case continuity(projectID: String, projectTitle: String)
     case lens
     case sun
+    case sides(projectID: String)
 }
 
 /// The On Set tab: every tool someone needs between "rolling" and "cut",
@@ -64,6 +65,9 @@ struct OnSetView: View {
                             ToolTile(title: "Schedule", subtitle: "Call times and locations", symbol: "calendar", tint: Color(hex: 0x22C55E)) {
                                 open(.schedule)
                             }
+                            ToolTile(title: "Sides", subtitle: "Today's pages, kept for offline", symbol: "doc.on.doc", tint: Color(hex: 0xA3A3A3)) {
+                                if let project { router.push(value: OnSetRoute.sides(projectID: project.id)) }
+                            }
                             ToolTile(title: "Script timing", subtitle: "Time takes against the page count", symbol: "stopwatch", tint: Color(hex: 0xEF4444)) {
                                 if let project { router.push(value: OnSetRoute.timer(projectID: project.id)) }
                             }
@@ -109,6 +113,8 @@ struct OnSetView: View {
                 LensToolsView()
             case .sun:
                 SunLightView()
+            case .sides(let projectID):
+                SidesView(projectID: projectID)
             }
         }
         // The shot list and the slate push project routes; here they belong

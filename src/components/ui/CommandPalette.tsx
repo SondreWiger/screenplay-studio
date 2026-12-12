@@ -15,7 +15,7 @@ type ResultGroup =
   | 'Tools'
   | 'Projects' | 'Scripts' | 'Script Lines' | 'Characters'
   | 'Locations' | 'Scenes' | 'Ideas' | 'Documents'
-  | 'Chat' | 'Messages' | 'Contacts' | 'Stories'
+  | 'Chat' | 'Messages'
   | 'Ensemble' | 'Stage Cues';
 
 const GROUP_ORDER: ResultGroup[] = [
@@ -23,14 +23,14 @@ const GROUP_ORDER: ResultGroup[] = [
   'Projects', 'Scripts', 'Script Lines', 'Characters',
   'Locations', 'Scenes', 'Ideas', 'Documents',
   'Ensemble', 'Stage Cues',
-  'Chat', 'Messages', 'Contacts', 'Stories',
+  'Chat', 'Messages',
 ];
 
 const GROUP_ICONS: Record<ResultGroup, string> = {
   'Tools': '🧰',
   'Projects': '📁', 'Scripts': '📝', 'Script Lines': '📄', 'Characters': '🎭',
   'Locations': '📍', 'Scenes': '🎬', 'Ideas': '💡', 'Documents': '🗒',
-  'Chat': '💬', 'Messages': '✉️', 'Contacts': '📇', 'Stories': '📰',
+  'Chat': '💬', 'Messages': '✉️',
   'Ensemble': '🎭', 'Stage Cues': '🎛',
 };
 
@@ -188,7 +188,7 @@ function CommandPaletteModal({ onClose }: { onClose: () => void }) {
       const N = 4;
       const [
         prjRes, scrRes, lineRes, chrRes, locRes,
-        scnRes, ideaRes, docRes, chatRes, dmRes, cntRes, stoRes,
+        scnRes, ideaRes, docRes, chatRes, dmRes,
         ensembleRes, stageCueRes,
       ] = await Promise.all([
         supabase.from('projects').select('id, title, logline, project_type')
@@ -223,10 +223,6 @@ function CommandPaletteModal({ onClose }: { onClose: () => void }) {
         supabase.from('direct_messages')
           .select('id, content, conversation_id')
           .eq('is_deleted', false).ilike('content', like).limit(N),
-        supabase.from('broadcast_contacts').select('id, name, category, project_id')
-          .in('project_id', accessibleIds).ilike('name', like).limit(N),
-        supabase.from('broadcast_stories').select('id, headline:title, project_id, story_type')
-          .in('project_id', accessibleIds).ilike('title', like).limit(N),
         supabase.from('stage_ensemble_members')
           .select('id, actor_name, character_name, ensemble_group, project_id')
           .in('project_id', accessibleIds)
@@ -299,16 +295,6 @@ function CommandPaletteModal({ onClose }: { onClose: () => void }) {
       for (const m of (dmRes.data || []) as { id: string; content: string; conversation_id: string }[])
         mapped.push({ id: `dm-${m.id}`, label: sn(m.content), sublabel: 'Direct Message',
           path: `/messages?conversation=${m.conversation_id}`, group: 'Messages' });
-
-      for (const c of (cntRes.data || []) as { id: string; name: string; project_id: string; category?: string }[])
-        mapped.push({ id: `cnt-${c.id}`, label: c.name || 'Unknown',
-          sublabel: projectMap[c.project_id] || '', context: c.category || '',
-          path: `/projects/${c.project_id}/contacts`, group: 'Contacts' });
-
-      for (const s of (stoRes.data || []) as { id: string; headline: string; project_id: string; story_type?: string }[])
-        mapped.push({ id: `sto-${s.id}`, label: s.headline || 'Untitled Story',
-          sublabel: projectMap[s.project_id] || '', context: s.story_type || '',
-          path: `/projects/${s.project_id}/stories`, group: 'Stories' });
 
       for (const m of (ensembleRes.data || []) as { id: string; actor_name: string; character_name?: string; project_id: string; ensemble_group?: string }[]) {
         const who = m.character_name ? `${m.actor_name} → ${m.character_name}` : m.actor_name;

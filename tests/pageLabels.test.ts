@@ -34,10 +34,9 @@ describe('PAGE_LABELS', () => {
     expect(PAGE_LABELS['settings']).toBe('Settings');
   });
 
-  it('has labels for broadcast pages', () => {
-    expect(PAGE_LABELS['rundown']).toBe('Rundown');
-    expect(PAGE_LABELS['prompter']).toBe('Prompter');
-    expect(PAGE_LABELS['vision-mixer']).toBe('Vision Mixer');
+  it('labels the page broadcast moved to', () => {
+    expect(PAGE_LABELS['broadcast-export']).toBe('Broadcast moved to TVOS');
+    expect(PAGE_LABELS['rundown']).toBeUndefined();
   });
 
   it('has labels for audio drama pages', () => {
