@@ -6,6 +6,11 @@
 - New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
 - The RTMP media server (`server/media-server.ts`, `Dockerfile.media-server`) is removed. The broadcast tables stay until 90 days after launch
 
+### Sides
+- New Sides tab under Shoot Day: preview the pages a shoot day needs (from Day Pack, or any scene numbers), with every other scene on those pages struck through and the page numbers of the script
+- Send sides to everyone on the project (Pro, owner or admin). Sent sides always print from the current script, with the current revision colour
+- Run `supabase db push` (migration `20261212140000_sides.sql`)
+
 ### Fewer, bigger tools
 - Tools that look at the same thing are now tabs of one page: Structure (Beat Sheet, Arcs, Corkboard, One-liner, Mind Map), Shoot Day (On Set, War Room, Day Pack, Camera Reports, Continuity), Reports, Cast, Revisions, Export, Team, Ideas, Breakdown, Share, Pitch, Submissions, and Branding inside Settings. A film project's sidebar goes from 58 entries to 36. Every old link still works
 - Retired: Script Analysis (AI), Invoice and Set Quotes. Old links redirect

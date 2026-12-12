@@ -18,7 +18,7 @@ export const PAGE_LABELS: Record<string, string> = {
   'production-overview': 'Production Overview',
   quotes: 'Set Quotes',
   checklist: 'Checklist', 'broadcast-export': 'Broadcast moved to TVOS',
-  gear: 'Gear', 'schedule-pack': 'Day Pack', 'one-liner': 'One-liner',
+  gear: 'Gear', 'schedule-pack': 'Day Pack', sides: 'Sides', 'one-liner': 'One-liner',
   'sound-design': 'Sound Design', 'voice-cast': 'Voice Cast',
   ensemble: 'Ensemble',
   cues: 'Cue Sheet',

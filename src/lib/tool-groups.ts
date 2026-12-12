@@ -16,7 +16,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     { slug: 'beat-sheet', label: 'Beat Sheet' }, { slug: 'arc-planner', label: 'Arcs' }, { slug: 'corkboard', label: 'Corkboard' },
     { slug: 'one-liner', label: 'One-liner' }, { slug: 'mindmap', label: 'Mind Map' }] },
   { id: 'shoot-day', label: 'Shoot Day', tabs: [
-    { slug: 'onset', label: 'On Set' }, { slug: 'production-overview', label: 'War Room' }, { slug: 'schedule-pack', label: 'Day Pack' }, { slug: 'camera-reports', label: 'Camera Reports' },
+    { slug: 'onset', label: 'On Set' }, { slug: 'production-overview', label: 'War Room' }, { slug: 'schedule-pack', label: 'Day Pack' }, { slug: 'sides', label: 'Sides' }, { slug: 'camera-reports', label: 'Camera Reports' },
     { slug: 'continuity', label: 'Continuity' }] },
   { id: 'reports', label: 'Reports', tabs: [
     { slug: 'reports', label: 'Reports' }, { slug: 'analytics', label: 'Analytics' }, { slug: 'coverage', label: 'Coverage' },

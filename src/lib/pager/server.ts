@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchAll } from '@/lib/supabase/fetch-all';
 import { paginate, type PagerElement } from './paginate';
 import { printPages } from './pdf';
+import { sceneOfElements, selectSides, resolveScenes } from './sides';
 import { FINAL_DRAFT_A4, FINAL_DRAFT_LETTER, type PageLayout } from './layout';
 import {
   lockPages, revisePages, changedPageLabels, diffAgainstIssued, numberScenes, numberLockedScenes, revisionSet,
@@ -81,6 +82,77 @@ export async function printableScript(db: SupabaseClient, scriptId: string, only
       revisionHeader: `${set.label.toUpperCase()} REVISION - ${date}`,
     }),
     title: `${meta?.title ?? 'Script'}${onlyChanged ? ` ${set.label} pages` : ''}`,
+  };
+}
+
+/** The script's pages as they stand now: locked labels and revision marks when locked. */
+async function pagesNow(db: SupabaseClient, scriptId: string) {
+  const { script, elements, layout } = await load(db, scriptId);
+  const { data: meta } = await db.from('scripts').select('title').eq('id', scriptId).maybeSingle();
+  const title = (meta?.title as string | undefined) ?? 'Script';
+  if (!script.locked_at || !script.locked_pages) {
+    const numbered = numberScenes(elements);
+    const r = paginate(numbered, layout);
+    return { numbered, layout, title, changed: new Set<string>(), revision: null, pages: r.pages.map((p) => ({ label: String(p.index), lines: p.lines, changed: false })) };
+  }
+  const numbered = numberLockedScenes(elements);
+  const diff = diffAgainstIssued(numbered, await lastIssued(db, scriptId));
+  const changed = new Set(diff.changed);
+  const pages = revisePages(numbered, script.locked_pages, layout, (id) => changed.has(id), new Set(diff.removedNear));
+  return { numbered, layout, title, changed, revision: revisionSet(script.revision_set), pages };
+}
+
+/** Scenes of a shoot day in the Day Pack, as heading ids or scene numbers. */
+export async function shootDayScenes(db: SupabaseClient, dayId: string): Promise<{ projectId: string; scenes: string[]; date: string | null; title: string }> {
+  const { data: day, error } = await db.from('shoot_days').select('project_id, day_number, shoot_date, title').eq('id', dayId).maybeSingle();
+  if (error) throw new PagesError(error.message, 500);
+  if (!day) throw new PagesError('Shoot day not found', 404);
+  const { data: rows } = await db.from('shoot_day_scenes').select('scene_element_id, scene_number').eq('shoot_day_id', dayId).order('sort_order');
+  const scenes = (rows ?? []).flatMap((r) => [r.scene_element_id, r.scene_number].filter(Boolean) as string[]);
+  if (!scenes.length) throw new PagesError('No scenes are planned on this day', 409);
+  const title = `Day ${day.day_number}${day.title ? ` - ${day.title}` : ''}`;
+  return { projectId: day.project_id as string, scenes, date: (day.shoot_date as string | null) ?? null, title };
+}
+
+/** Scenes of a shooting event on the calendar schedule, as heading ids or scene numbers. */
+export async function scheduleScenes(db: SupabaseClient, scheduleId: string): Promise<{ projectId: string; scenes: string[]; date: string | null; title: string }> {
+  const { data: ev, error } = await db.from('production_schedule').select('project_id, title, start_time, scene_ids').eq('id', scheduleId).maybeSingle();
+  if (error) throw new PagesError(error.message, 500);
+  if (!ev) throw new PagesError('Schedule entry not found', 404);
+  const ids = (ev.scene_ids as string[] | null) ?? [];
+  if (!ids.length) throw new PagesError('No scenes are scheduled on this day', 409);
+  const { data: rows } = await db.from('scenes').select('id, script_element_id, scene_number').in('id', ids);
+  const scenes = (rows ?? []).flatMap((r) => [r.script_element_id, r.scene_number].filter(Boolean) as string[]);
+  return { projectId: ev.project_id as string, scenes, date: ev.start_time ? String(ev.start_time).slice(0, 10) : null, title: ev.title as string };
+}
+
+/**
+ * Sides for the given scenes (heading ids or scene numbers): every page that
+ * holds them, at its script page number, other scenes struck through.
+ */
+export async function printableSides(db: SupabaseClient, scriptId: string, requested: string[], banner?: string) {
+  const now = await pagesNow(db, scriptId);
+  const headings = now.numbered.filter((e) => e.type === 'scene_heading');
+  const wanted = resolveScenes(requested, headings);
+  if (!wanted.size) throw new PagesError('None of those scenes are in this script', 404);
+  const sides = selectSides(now.pages, sceneOfElements(now.numbered), wanted);
+  if (!sides.pages.length) throw new PagesError('Those scenes have no pages (omitted?)', 409);
+  const sceneNumbers = Object.fromEntries(now.numbered.map((e) => [e.id, e.sceneNumber]));
+  const d = new Date();
+  const date = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`;
+  const numbers = headings.filter((h) => wanted.has(h.id)).map((h) => h.sceneNumber).filter(Boolean) as string[];
+  return {
+    pdf: printPages(sides.pages, {
+      layout: now.layout, title: `${now.title} sides`, sceneNumbers, struck: sides.struck,
+      revised: now.changed, banner: (banner ?? `SIDES - SC. ${numbers.join(', ')}`).toUpperCase().slice(0, 48),
+      revisionHeader: now.revision ? `${now.revision.label.toUpperCase()} REVISION - ${date}` : undefined,
+    }),
+    title: `${now.title} sides`,
+    sceneIds: Array.from(wanted),
+    sceneNumbers: numbers,
+    pageLabels: sides.pages.map((p) => p.label),
+    missing: sides.missing,
+    revisionSet: now.revision ? now.revision.number : null,
   };
 }
 

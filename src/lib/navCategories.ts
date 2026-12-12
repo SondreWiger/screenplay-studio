@@ -155,6 +155,7 @@ function filmNav(p: string, isEpisodic: boolean, isViewer: boolean): NavCategory
         { label: 'War Room', href: `${p}/production-overview`, icon: 'production-overview', production: true },
         { label: 'On Set', href: `${p}/onset`, icon: 'onset', production: true },
         { label: 'Day Pack', href: `${p}/schedule-pack`, icon: 'schedule-pack', production: true },
+        { label: 'Sides', href: `${p}/sides`, icon: 'sides', production: true },
         { label: 'Continuity', href: `${p}/continuity`, icon: 'continuity', production: true },
         { label: 'Day Out of Days', href: `${p}/dood`, icon: 'dood', production: true },
         { label: 'Table Read', href: `${p}/table-read`, icon: 'table-read', production: true },
