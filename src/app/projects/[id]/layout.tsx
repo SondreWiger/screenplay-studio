@@ -26,7 +26,8 @@ import { EmailSpamNotice } from '@/components/notifications/EmailSpamNotice';
 import { ShortcutPicker } from '@/components/sidebar/ShortcutPicker';
 import { cn } from '@/lib/utils';
 import { PAGE_LABELS, getPageLabelKey } from '@/lib/pageLabels';
-import { getNavCategories, getProjectNavFlags, type NavItem, type NavCategory } from '@/lib/navCategories';
+import { getNavCategories, getProjectNavFlags, getToolTabs, type NavItem, type NavCategory } from '@/lib/navCategories';
+import { ToolTabs } from '@/components/projects/ToolTabs';
 import { sidebarIcons } from '@/components/sidebar/SidebarIcons';
 import type { UserRole, UserPresence, SidebarSection } from '@/lib/types';
 import { useSidebarLayout } from '@/hooks/useSidebarLayout';
@@ -612,6 +613,9 @@ const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => {
   const navCategories = getNavCategories(params.id, {
     isTvProduction, isAudioDrama, isStagePlay, isContentCreator, isEpisodic, isNovel, isViewer,
   });
+  const toolTabs = getToolTabs(params.id, {
+    isTvProduction, isAudioDrama, isStagePlay, isContentCreator, isEpisodic, isNovel, isViewer,
+  }, pathname);
 
   // Sidebar Layout Customisation helpers
   const navToSections = (cats: NavCategory[]): SidebarSection[] =>
@@ -1140,6 +1144,7 @@ const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => {
         {!zenMode && !FULL_BLEED_TOOLS.test(pathname) && <EmailSpamNotice />}
         <AdminAccessRequestBanner projectId={params.id} />
         {/* Keyed by path so a crash in one tool doesn't stick when navigating to another */}
+        {!zenMode && toolTabs && <ToolTabs tabs={toolTabs.tabs} label={toolTabs.group.label} />}
         <ErrorBoundary key={pathname}>
           {children}
         </ErrorBoundary>

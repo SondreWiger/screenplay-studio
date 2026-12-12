@@ -6,6 +6,10 @@
 - New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
 - The RTMP media server (`server/media-server.ts`, `Dockerfile.media-server`) is removed. The broadcast tables stay until 90 days after launch
 
+### Fewer, bigger tools
+- Tools that look at the same thing are now tabs of one page: Structure (Beat Sheet, Arcs, Corkboard, One-liner, Mind Map), Shoot Day (On Set, War Room, Day Pack, Camera Reports, Continuity), Reports, Cast, Revisions, Export, Team, Ideas, Breakdown, Share, Pitch, Submissions, and Branding inside Settings. A film project's sidebar goes from 58 entries to 36. Every old link still works
+- Retired: Script Analysis (AI), Invoice and Set Quotes. Old links redirect
+
 ### Foundations (not visible yet)
 - Every change to a script is now also recorded in an operation log, the base of offline sync on web, iPad, iPhone and Android. Run the migration `20261212120000_script_op_log.sql`
 - The web editor can save through the operation log, script by script (`sync_mode`), so offline edits from several devices merge instead of overwriting

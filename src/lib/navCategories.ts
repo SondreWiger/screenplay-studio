@@ -42,7 +42,60 @@ export function getProjectNavFlags(
   };
 }
 
-export function getNavCategories(
+import { TOOL_GROUPS, RETIRED_TOOLS, groupOf, slugOf } from './tool-groups';
+
+type NavOptions = {
+  isTvProduction: boolean;
+  isAudioDrama: boolean;
+  isStagePlay: boolean;
+  isContentCreator: boolean;
+  isEpisodic: boolean;
+  isNovel?: boolean;
+  isViewer: boolean;
+};
+
+/**
+ * The sidebar for a project. 4.0: one entry per tool group (tool-groups.ts),
+ * retired tools removed. The page shows the group's other tools as tabs.
+ */
+export function getNavCategories(projectId: string, options: NavOptions): NavCategory[] {
+  const full = buildNavCategories(projectId, options);
+  const present = new Set(full.flatMap((c) => c.items.map((i) => slugOf(i.href))));
+  const seenGroups = new Set<string>();
+  return full
+    .map((cat) => ({
+      ...cat,
+      items: cat.items.flatMap((item): NavItem[] => {
+        const slug = slugOf(item.href);
+        if (slug in RETIRED_TOOLS) return [];
+        const g = groupOf(slug);
+        if (!g) return [item];
+        if (seenGroups.has(g.id)) return [];
+        seenGroups.add(g.id);
+        // The group's entry opens its first tab this project has.
+        const first = g.tabs.find((t) => present.has(t.slug))!;
+        const href = `/projects/${projectId}/${first.slug}`;
+        const label = g.id === 'settings' ? 'Settings' : g.tabs.filter((t) => present.has(t.slug)).length > 1 ? g.label : item.label;
+        return [{ ...item, href, label, icon: first.slug === slug ? item.icon : (full.flatMap((c) => c.items).find((i) => slugOf(i.href) === first.slug)?.icon ?? item.icon) }];
+      }),
+    }))
+    .filter((cat) => cat.items.length > 0);
+}
+
+/** Tabs for the page at `pathname`: the group's tools this project type has. */
+export function getToolTabs(projectId: string, options: NavOptions, pathname: string) {
+  const slug = pathname.split('/')[3] ?? '';
+  const g = groupOf(slug);
+  if (!g) return null;
+  const present = new Set(buildNavCategories(projectId, options).flatMap((c) => c.items.map((i) => slugOf(i.href))));
+  present.add(slug);
+  const tabs = g.tabs.filter((t) => present.has(t.slug)).map((t) => ({ ...t, href: `/projects/${projectId}/${t.slug}`, active: t.slug === slug }));
+  return tabs.length > 1 ? { group: g, tabs } : null;
+}
+
+export { TOOL_GROUPS };
+
+function buildNavCategories(
   projectId: string,
   options: {
     isTvProduction: boolean;
