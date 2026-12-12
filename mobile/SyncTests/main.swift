@@ -93,11 +93,13 @@ check((json["attrs"] as? [String: Any])?.keys.sorted() == ["scene_number"], "att
             case .insert: el = SyncElement(id: op.elementID, sortKey: op.sortKey!, rev: head, fields: op.fields!)
             case .move: el = elements[op.elementID]; el?.sortKey = op.sortKey!; el?.rev = head
             case .edit:
-                el = elements[op.elementID]
-                if let cur = el, cur.rev > op.baseRev!, op.baseContent != cur.fields.content { status = "conflict" }
-                el?.fields = el!.fields.with(op.attrs)
-                if let c = op.content, status == "applied" { el?.fields.content = c }
-                el?.rev = head
+                if var cur = elements[op.elementID] {
+                    if cur.rev > op.baseRev!, op.baseContent != cur.fields.content { status = "conflict" }
+                    cur.fields = cur.fields.with(op.attrs)
+                    if let c = op.content, status == "applied" { cur.fields.content = c }
+                    cur.rev = head
+                    el = cur
+                }
             case .delete:
                 if let cur = elements[op.elementID], cur.rev > op.baseRev! { status = "conflict"; el = cur; el?.rev = head }
             }

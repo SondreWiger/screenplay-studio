@@ -185,11 +185,13 @@ struct HTTPSyncTransport: SyncTransport {
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200...299).contains(status) else {
-            struct Failure: Decodable { let error: String? }
-            let message = (try? JSONDecoder().decode(Failure.self, from: data))?.error ?? ""
+            let message = (try? JSONDecoder().decode(SyncFailure.self, from: data))?.error ?? ""
             throw SupabaseError.http(status: status, message: message)
         }
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw SupabaseError.decoding(error.localizedDescription) }
     }
 }
+
+/// The website's error body: { "error": "..." }.
+private struct SyncFailure: Decodable { let error: String? }
