@@ -19,7 +19,7 @@ describe('script op log migration', () => {
   it('backfills sort keys that match the TS function', async () => {
     const rows = await all<{ sort_order: number; sort_key: string }>(`SELECT sort_order, sort_key FROM script_elements ORDER BY sort_order`);
     expect(rows.map((r) => r.sort_key)).toEqual(rows.map((r) => legacySortKey(r.sort_order)));
-    for (const n of [-1, 0, 1, 62, 999, 123456]) {
+    for (const n of [-1, 0, 1, 3.5, 2.25, 1.1, 62, 999, 123456]) {
       const r = await one<{ k: string }>(`SELECT sps_legacy_sort_key($1) AS k`, [n]);
       expect(r.k).toBe(legacySortKey(n));
     }

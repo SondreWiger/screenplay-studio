@@ -12,19 +12,29 @@
 
 -- 1. Sort keys and revisions on elements ------------------------------------
 
--- Fixed-width base62 of the integer sort_order. Same as legacySortKey() in
--- src/lib/sync/keys.ts.
-CREATE OR REPLACE FUNCTION public.sps_legacy_sort_key(p_order bigint)
+-- Order-preserving key for the legacy sort_order (double precision: the old
+-- editor uses midpoints like 3.5). Six base62 digits for the whole part, four
+-- for the fraction. Same as legacySortKey() in src/lib/sync/keys.ts.
+CREATE OR REPLACE FUNCTION public.sps_legacy_sort_key(p_order double precision)
 RETURNS text LANGUAGE plpgsql IMMUTABLE AS $$
 DECLARE
   digits constant text := '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  n bigint := COALESCE(p_order, 0) + 916132832; -- 62^5
+  x double precision := COALESCE(p_order, 0);
+  n bigint := floor(x)::bigint + 916132832; -- 62^5
+  f double precision := x - floor(x);
+  d int;
   s text := '';
 BEGIN
-  IF n < 1 THEN n := 1; END IF;
+  IF n < 1 THEN n := 1; f := 0; END IF;
   FOR i IN 1..6 LOOP
     s := substr(digits, (n % 62)::int + 1, 1) || s;
     n := n / 62;
+  END LOOP;
+  FOR i IN 1..4 LOOP
+    f := f * 62;
+    d := floor(f)::int;
+    s := s || substr(digits, d + 1, 1);
+    f := f - d;
   END LOOP;
   s := rtrim(s, '0');
   RETURN CASE WHEN s = '' THEN '1' ELSE s END;

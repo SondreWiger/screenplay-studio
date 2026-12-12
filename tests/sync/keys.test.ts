@@ -38,7 +38,7 @@ describe('fractional sort keys', () => {
   });
 
   it('legacy sort_order keys sort like the integers', () => {
-    const orders = [-5, 0, 1, 2, 9, 10, 61, 62, 63, 999, 1000, 123456];
+    const orders = [-5, -0.5, 0, 0.25, 1, 1.5, 1.75, 2, 2.0001, 9, 10, 61, 62, 63, 999, 1000, 123456];
     const ks = orders.map(legacySortKey);
     ks.forEach((k) => expect(isValidKey(k)).toBe(true));
     for (let i = 1; i < ks.length; i++) expect(ks[i - 1] < ks[i]).toBe(true);
@@ -53,5 +53,6 @@ describe('fractional sort keys', () => {
     expect(legacySortKey(1)).toBe('100001');
     expect(legacySortKey(62)).toBe('10001');
     expect(legacySortKey(-1)).toBe('0zzzzz');
+    expect(legacySortKey(3.5)).toBe('100003V');
   });
 });

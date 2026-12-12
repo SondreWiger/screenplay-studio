@@ -33,7 +33,7 @@ CREATE TABLE script_elements (
   script_id uuid NOT NULL REFERENCES scripts(id) ON DELETE CASCADE,
   element_type script_element_type NOT NULL,
   content text NOT NULL DEFAULT '',
-  sort_order int NOT NULL DEFAULT 0,
+  sort_order double precision NOT NULL DEFAULT 0,
   scene_number text,
   revision_color revision_color DEFAULT 'white',
   is_revised boolean DEFAULT false,

@@ -62,17 +62,26 @@ export function keysBetween(a: string | null, b: string | null, n: number): stri
 }
 
 /**
- * The key for a legacy integer `sort_order`. Fixed width, so it sorts like the
- * integer it came from. The database's `sps_legacy_sort_key()` is the same
- * function; tests pin them together.
+ * The key for a legacy `sort_order` (double precision: the old editor puts a
+ * new line halfway between its neighbours, 3 and 4 -> 3.5). Six digits for the
+ * whole part, four for the fraction, so it sorts like the number it came from.
+ * The database's `sps_legacy_sort_key()` is the same function; tests pin them.
  */
 export function legacySortKey(sortOrder: number): string {
-  let n = Math.trunc(sortOrder) + BASE ** 5; // room for negative orders
-  if (n < 1) n = 1;
+  const x = Number.isFinite(sortOrder) ? sortOrder : 0;
+  let n = Math.floor(x) + BASE ** 5; // room for negative orders
+  let f = x - Math.floor(x);
+  if (n < 1) { n = 1; f = 0; }
   let s = '';
   for (let i = 0; i < 6; i++) {
     s = DIGITS[n % BASE] + s;
     n = Math.floor(n / BASE);
+  }
+  for (let i = 0; i < 4; i++) {
+    f *= BASE;
+    const d = Math.floor(f);
+    s += DIGITS[d];
+    f -= d;
   }
   s = s.replace(/0+$/, '');
   return s || '1';
