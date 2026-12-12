@@ -6,6 +6,7 @@ import { clearLocalUser, isLocalMode, isElectronMode } from '@/lib/supabase/elec
 import { loadProjectFromDisk, listLocalProjects } from '@/lib/local-files';
 import { putCached, deleteCached, cacheRows, getCachedProjects, getCachedByProject, getCachedByScript, getCachedById } from '@/lib/offline/db';
 import { offlineUpsert, offlineDelete, offlineUpsertMany } from '@/lib/offline/sync';
+import { usesOpLog, clientFor, scheduleSync, diffIntoClient, rowsFromClient, fieldsOf, attrsChanged } from '@/lib/sync/bridge';
 import logger from '@/lib/logger';
 import type {
   Project, Script, ScriptElement, 
@@ -250,7 +251,32 @@ interface ScriptState {
  * Only rows that changed are written, in one batch, and rows missing from the
  * new snapshot are deleted — undoing an "add line" must remove it remotely too.
  */
+/**
+ * The open script, when it syncs through the op log (sync_mode 'dual' or
+ * 'log', 4.0). Those scripts send element ops instead of rows.
+ */
+function opLogScriptId(): string | null {
+  if (isLocalMode()) return null;
+  const s = useScriptStore.getState().currentScript;
+  return s && usesOpLog(s) ? s.id : null;
+}
+
+/** Push soon, then show the synced script (others' changes included). */
+function syncOpLog(scriptId: string) {
+  scheduleSync(scriptId, (c) => {
+    const st = useScriptStore.getState();
+    if (st.currentScript?.id !== scriptId) return;
+    useScriptStore.setState({ elements: rowsFromClient(c, scriptId, st.elements) });
+  });
+}
+
 async function syncSnapshotDiff(prev: ScriptElement[], next: ScriptElement[]) {
+  const logId = opLogScriptId();
+  if (logId) {
+    diffIntoClient(clientFor(logId), prev, next);
+    syncOpLog(logId);
+    return;
+  }
   const before = new Map(prev.map((e) => [e.id, e]));
   const changed = next.filter((e) => before.get(e.id) !== e);
   const nextIds = new Set(next.map((e) => e.id));
@@ -412,6 +438,19 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
 
   fetchElements: async (scriptId: string) => {
     set({ loading: true, _isInitialLoad: true });
+    const cur = get().currentScript;
+    if (!isLocalMode() && cur?.id === scriptId && usesOpLog(cur)) {
+      const c = clientFor(scriptId);
+      if (c.elements().length) set({ elements: rowsFromClient(c, scriptId, []), loading: false, _isInitialLoad: false });
+      try {
+        await c.sync();
+        set({ elements: rowsFromClient(c, scriptId, get().elements), loading: false, _isInitialLoad: false });
+        return;
+      } catch {
+        // Offline: what the device saved is what we show; queued edits go out when it reconnects.
+        if (c.elements().length) { syncOpLog(scriptId); return; }
+      }
+    }
     try {
       if (isLocalMode() || !navigator.onLine) {
         if (isElectronMode()) {
@@ -493,7 +532,13 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
     // which fast typing landed in the previous line.
     set({ elements: [...get().elements, newElement].sort((a, b) => a.sort_order - b.sort_order) });
 
-    if (isLocalMode()) {
+    const logId = opLogScriptId();
+    if (logId) {
+      const ordered = get().elements;
+      const at = ordered.findIndex((e) => e.id === newElement.id);
+      clientFor(logId).insert(at > 0 ? ordered[at - 1].id : null, fieldsOf(newElement), newElement.id);
+      syncOpLog(logId);
+    } else if (isLocalMode()) {
       await putCached('script_elements', newElement as unknown as Record<string, unknown>);
     } else {
       // Cloud mode: offline-first — write locally, enqueue sync, try remote
@@ -509,6 +554,7 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
     if ('element_type' in updates || Date.now() - _lastHistoryPush > 2000) {
       get().pushHistory();
     }
+    const before = get().elements.find((e) => e.id === id);
     // Optimistic update — apply immediately, then persist
     set({
       elements: get().elements.map((e) => (e.id === id ? { ...e, ...updates } : e)),
@@ -517,6 +563,14 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
 
     const updated = get().elements.find((e) => e.id === id);
     if (!updated) { set({ saving: false }); return; }
+
+    const logId = opLogScriptId();
+    if (logId && before) {
+      clientFor(logId).edit(id, before.content !== updated.content ? updated.content : undefined, attrsChanged(before, updated));
+      syncOpLog(logId);
+      set({ saving: false });
+      return;
+    }
 
     if (isLocalMode()) {
       await putCached('script_elements', updated as unknown as Record<string, unknown>);
@@ -531,6 +585,14 @@ export const useScriptStore = create<ScriptState>((set, get) => ({
 
   deleteElement: async (id) => {
     get().pushHistory();
+
+    const logId = opLogScriptId();
+    if (logId) {
+      clientFor(logId).delete(id);
+      set({ elements: get().elements.filter((e) => e.id !== id) });
+      syncOpLog(logId);
+      return;
+    }
 
     if (isLocalMode()) {
       await deleteCached('script_elements', id);

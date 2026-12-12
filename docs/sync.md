@@ -45,6 +45,7 @@ Swift and Kotlin clients follow the same three steps and the same key algorithm.
 
 - The migration logs every row write from today's clients through a trigger (`legacy_upsert` / `legacy_delete`), so the log is complete from day one and old and new clients see each other's changes.
 - A content edit from an old client keeps the element's position (old clients echo a stale `sort_order`); a write that only changes `sort_order` is a reorder.
-- January: web editor moves onto the client behind `sync_mode = 'dual'` per script; nightly compare. Switch all scripts to `log` before launch; keep the row path for rollback through launch.
+- The web editor is wired (`src/lib/sync/bridge.ts`, hooks in `src/lib/stores.ts`): for a script in `dual` or `log` it sends element ops through the client instead of rows, keeps the device snapshot and queue in localStorage, and refreshes the editor from the synced state after each round trip. Turn it on for one script with `update scripts set sync_mode = 'dual' where id = '…';` (Erotomania first).
+- January: more scripts on `dual`; nightly compare. Switch all scripts to `log` before launch; keep the row path for rollback through launch.
 
 Known gap while old clients still write rows: an insert from an old client is placed by its integer `sort_order`, which can sit next to, not exactly between, lines inserted through the log. It goes away when every client is on the log.

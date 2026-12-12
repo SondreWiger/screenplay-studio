@@ -65,11 +65,10 @@ export class ScriptSyncClient {
   private opId() { return `${this.clientId}:${Date.now().toString(36)}:${(++this.seq).toString(36)}:${this.newId().slice(0, 8)}`; }
 
   /** Insert after `afterId` (null = at the start). Returns the new element id. */
-  insert(afterId: string | null, fields: ElementFields): string {
+  insert(afterId: string | null, fields: ElementFields, id: string = this.newId()): string {
     const els = this.elements();
     const i = afterId ? els.findIndex((e) => e.id === afterId) : -1;
     const key = keyBetween(i >= 0 ? els[i].sort_key : null, els[i + 1]?.sort_key ?? null);
-    const id = this.newId();
     this.queue.push({ kind: 'insert', op_id: this.opId(), element_id: id, sort_key: key, fields });
     this.emit();
     return id;
