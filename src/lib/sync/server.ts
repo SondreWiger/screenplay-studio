@@ -89,12 +89,12 @@ export interface PullResult {
 }
 
 /** Log rows after `since`. since=0 sends a snapshot instead of the whole history. */
-export async function pullOps(db: SupabaseClient, scriptId: string, since: number): Promise<PullResult> {
+export async function pullOps(db: SupabaseClient, scriptId: string, since: number, allowSnapshot = true): Promise<PullResult> {
   const { data: script, error } = await db.from('scripts').select('op_head').eq('id', scriptId).maybeSingle();
   if (error) throw new SyncError(error.message, 500);
   if (!script) throw new SyncError('Script not found', 404);
   const head = Number(script.op_head);
-  if (since <= 0) {
+  if (since <= 0 && allowSnapshot) {
     const rows = await fetchAll<Record<string, unknown>>(() => db.from('script_elements').select(ELEMENT_COLUMNS).eq('script_id', scriptId).order('sort_key'));
     // The head was read first. A write between the two reads is in the snapshot
     // and pulled again next time; replaying it in order lands on the same state.

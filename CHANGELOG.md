@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (4.0)
+### Foundations (not visible yet)
+- Every change to a script is now also recorded in an operation log, the base of offline sync on web, iPad, iPhone and Android. Run the migration `20261212120000_script_op_log.sql`
+- One pager with Final Draft's rules (sentence splits, (MORE)/(CONT'D), eighths) runs on the server, with a test harness for Final Draft exports
+- Production lock: frozen scene numbers and pages, A-scenes, A-pages, coloured revision sets (Pro). Run the migration `20261212130000_production_lock.sql`
+
 ## [3.1.0] - 2026-10-16
 ### Desktop app (Mac, Windows, Linux)
 - Your local projects now survive restarting the app. The bundled server used a new random port on every launch, and browser storage is per-port, so characters, ideas, shots and everything else saved in local mode started empty each time. It now keeps one port

@@ -38,6 +38,20 @@ export interface Page {
   lines: PageLine[];
   /** Elements that start on this page. */
   startIds: string[];
+  /** Set when the page opens with the rest of an element split at the break. */
+  continues?: Continuation;
+}
+
+/** Where a page starts inside a split element: offset into its plain text, and the repeated cue for dialogue. */
+export interface Continuation {
+  elementId: string;
+  offset: number;
+  cue?: string;
+}
+
+export interface PagerOptions {
+  /** Start with a repeated "NAME (CONT'D)" cue: the first element continues a dialogue block. */
+  leadingCue?: string;
 }
 
 export interface SceneLength {
@@ -64,6 +78,8 @@ interface Para {
   type: PagedType;
   text: string;
   lines: string[];
+  /** Where `text` starts in the element's plain text (non-zero for the rest of a split). */
+  offset: number;
 }
 
 /** A unit the pager places: one paragraph, or a whole dialogue block. */
@@ -71,6 +87,7 @@ interface Block {
   kind: 'para' | 'dialogue';
   paras: Para[];
   spaceBefore: number;
+  cont?: Continuation;
 }
 
 /** A way to cut a block: `head` lines stay, the rest becomes `tail`. */
@@ -86,9 +103,19 @@ function formatText(el: PagerElement, type: PagedType, layout: PageLayout) {
   return t;
 }
 
-function makePara(el: PagerElement, type: PagedType, text: string, layout: PageLayout): Para {
+function makePara(el: PagerElement, type: PagedType, text: string, layout: PageLayout, offset = 0): Para {
   const spec = layout.elements[type];
-  return { el, type, text, lines: wrap(text, widthChars(layout, spec), widthChars(layout, spec, true)) };
+  return { el, type, text, offset, lines: wrap(text, widthChars(layout, spec), widthChars(layout, spec, true)) };
+}
+
+/** Split a paragraph's text at `at`: the head, and the rest with its offset in the element. */
+function splitPara(p: Para, at: number, layout: PageLayout): [Para, Para] {
+  const restRaw = p.text.slice(at);
+  const rest = restRaw.trimStart();
+  return [
+    makePara(p.el, p.type, p.text.slice(0, at), layout, p.offset),
+    makePara(p.el, p.type, rest, layout, p.offset + at + (restRaw.length - rest.length)),
+  ];
 }
 
 function linesOf(p: Para, layout: PageLayout): PageLine[] {
@@ -111,8 +138,12 @@ function blockHeight(b: Block): number {
   return b.paras.reduce((s, p) => s + p.lines.length, 0);
 }
 
-function buildBlocks(elements: PagerElement[], layout: PageLayout): Block[] {
+function buildBlocks(elements: PagerElement[], layout: PageLayout, opts: PagerOptions): Block[] {
   const blocks: Block[] = [];
+  if (opts.leadingCue) {
+    const cue: PagerElement = { id: `${elements[0]?.id ?? 'cue'}:cue`, type: 'character', text: `${opts.leadingCue} ${layout.contd}` };
+    blocks.push({ kind: 'dialogue', paras: [makePara(cue, 'character', formatText(cue, 'character', layout), layout)], spaceBefore: 0 });
+  }
   let inOmitted = false;
   for (const el of elements) {
     if (!PAGED.has(el.type)) continue;
@@ -142,16 +173,16 @@ function cuts(b: Block, layout: PageLayout): Cut[] {
     if (p.type !== 'action') return out;
     const ends = layout.breakAtSentences ? sentenceEnds(p.text) : wordEnds(p.text);
     for (const at of ends.reverse()) {
-      const first = makePara(p.el, p.type, p.text.slice(0, at), layout);
-      const rest = makePara(p.el, p.type, p.text.slice(at).trimStart(), layout);
+      const [first, rest] = splitPara(p, at, layout);
       if (first.lines.length < layout.minLinesBefore || rest.lines.length < layout.minLinesAfter) continue;
-      out.push({ head: linesOf(first, layout), tail: { kind: 'para', paras: [rest], spaceBefore: 0 } });
+      out.push({ head: linesOf(first, layout), tail: { kind: 'para', paras: [rest], spaceBefore: 0, cont: { elementId: p.el.id, offset: rest.offset } } });
     }
     return out;
   }
   // Dialogue: cut inside a dialogue paragraph, or between paragraphs after a dialogue one.
   const cue = b.paras[0];
-  const contdCue = makePara(cue.el, 'character', `${cue.text.replace(/\s*\(CONT'D\)$/i, '')} ${layout.contd}`, layout);
+  const cueName = cue.text.replace(/\s*\(CONT'D\)$/i, '');
+  const contdCue = makePara(cue.el, 'character', `${cueName} ${layout.contd}`, layout);
   const moreLine = (): PageLine => ({
     elementId: null, type: 'more', text: layout.more,
     indent: Math.round((layout.elements.character.left - 1.5) * layout.charsPerInch),
@@ -166,12 +197,11 @@ function cuts(b: Block, layout: PageLayout): Cut[] {
     if (p.type === 'dialogue') {
       const ends = layout.breakAtSentences ? sentenceEnds(p.text) : wordEnds(p.text);
       for (const at of ends.slice().reverse()) {
-        const first = makePara(p.el, p.type, p.text.slice(0, at), layout);
-        const rest = makePara(p.el, p.type, p.text.slice(at).trimStart(), layout);
+        const [first, rest] = splitPara(p, at, layout);
         if (dlg(before) + first.lines.length < layout.minLinesBefore || rest.lines.length + height(after) < layout.minLinesAfter) continue;
         out.push({
           head: [...before.flatMap((x) => linesOf(x, layout)), ...linesOf(first, layout), moreLine()],
-          tail: { kind: 'dialogue', paras: [contdCue, rest, ...after], spaceBefore: 0 },
+          tail: { kind: 'dialogue', paras: [contdCue, rest, ...after], spaceBefore: 0, cont: { elementId: p.el.id, offset: rest.offset, cue: cueName } },
         });
       }
     }
@@ -179,7 +209,7 @@ function cuts(b: Block, layout: PageLayout): Cut[] {
     if (before[before.length - 1].type === 'dialogue' && dlg(before) >= layout.minLinesBefore) {
       out.push({
         head: [...before.flatMap((x) => linesOf(x, layout)), moreLine()],
-        tail: { kind: 'dialogue', paras: [contdCue, p, ...after], spaceBefore: 0 },
+        tail: { kind: 'dialogue', paras: [contdCue, p, ...after], spaceBefore: 0, cont: { elementId: p.el.id, offset: p.offset, cue: cueName } },
       });
     }
   }
@@ -200,17 +230,19 @@ function minLead(b: Block, layout: PageLayout): number {
   return c.length ? c[c.length - 1].head.length : blockHeight(b);
 }
 
-export function paginate(elements: PagerElement[], layout: PageLayout = FINAL_DRAFT_LETTER): PagerResult {
+export function paginate(elements: PagerElement[], layout: PageLayout = FINAL_DRAFT_LETTER, opts: PagerOptions = {}): PagerResult {
   const max = bodyLines(layout);
-  const queue = buildBlocks(elements, layout);
+  const queue = buildBlocks(elements, layout, opts);
+  let cont: Continuation | undefined;
   const pages: Page[] = [];
   let lines: PageLine[] = [];
   let placed: Array<{ block: Block; from: number }> = []; // blocks on the current page, for pulling back
 
   const pushPage = () => {
-    pages.push({ index: pages.length + 1, lines, startIds: [] });
+    pages.push({ index: pages.length + 1, lines, startIds: [], ...(cont ? { continues: cont } : {}) });
     lines = [];
     placed = [];
+    cont = undefined;
   };
   const space = (b: Block) => (lines.length === 0 ? 0 : b.spaceBefore);
   const blank = (n: number): PageLine[] => Array.from({ length: n }, () => ({ elementId: null, type: 'blank' as const, text: '', indent: 0 }));
@@ -220,6 +252,7 @@ export function paginate(elements: PagerElement[], layout: PageLayout = FINAL_DR
     const first = b.paras[0];
     if (layout.elements[first.type].startsNewPage && lines.length) pushPage();
 
+    if (lines.length === 0) cont = b.cont;
     const need = space(b) + blockHeight(b);
     const room = max - lines.length;
     const next = queue[qi + 1];
@@ -287,7 +320,7 @@ export function paginate(elements: PagerElement[], layout: PageLayout = FINAL_DR
   const pageOf: Record<string, number> = {};
   for (const p of pages)
     for (const l of p.lines)
-      if (l.elementId && !(l.elementId in pageOf)) { pageOf[l.elementId] = p.index; p.startIds.push(l.elementId); }
+      if (l.elementId && !l.elementId.endsWith(':cue') && !(l.elementId in pageOf)) { pageOf[l.elementId] = p.index; p.startIds.push(l.elementId); }
 
   const scenes: SceneLength[] = [];
   const sceneLines = new Map<string, Map<number, number>>();

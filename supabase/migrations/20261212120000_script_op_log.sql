@@ -232,6 +232,13 @@ BEGIN
     DELETE FROM script_element_tombstones WHERE element_id = (r->>'id')::uuid;
   END LOOP;
 
+  -- Other triggers may have stamped the rows (revision marks in a locked
+  -- script): the log carries each element as it was actually stored.
+  UPDATE script_ops o SET element = sps_element_json(e)
+  FROM script_elements e
+  WHERE o.script_id = p_script_id AND o.seq > v_head AND o.element IS NOT NULL AND e.id = o.element_id
+    AND o.seq = (SELECT max(x.seq) FROM script_ops x WHERE x.script_id = p_script_id AND x.element_id = o.element_id);
+
   -- Keep the integer sort_order in step for every reader that still uses it.
   UPDATE script_elements e SET sort_order = o.rn
   FROM (SELECT id, (row_number() OVER (ORDER BY sort_key, id))::int AS rn

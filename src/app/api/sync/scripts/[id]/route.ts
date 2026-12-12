@@ -48,9 +48,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const body = await req.json().catch(() => null);
     if (!body || typeof body.client_id !== 'string' || !body.client_id) throw new SyncError('client_id missing', 400);
     const pushed = await pushOps(supabase, params.id, userId, body.client_id.slice(0, 100), body.ops);
-    const since = Number(body.since);
-    const pulled = Number.isFinite(since) && since > 0 ? await pullOps(supabase, params.id, since) : null;
-    return NextResponse.json({ head: pushed.head, results: pushed.results, ops: pulled?.ops ?? pushed.logged, more: pulled?.more ?? false });
+    // Answer with the stored log, not the engine's copy: the database stamps
+    // revision marks on locked scripts.
+    const since = Math.max(0, Number(body.since) || 0);
+    const pulled = await pullOps(supabase, params.id, since, false);
+    return NextResponse.json({ head: pushed.head, results: pushed.results, ops: pulled.ops, more: pulled.more });
   } catch (e) {
     return fail(e);
   }

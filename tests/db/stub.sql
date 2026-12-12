@@ -72,3 +72,8 @@ INSERT INTO script_elements (id, script_id, element_type, content, sort_order) V
   ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'scene_heading', 'INT. CAFE - DAY', 0),
   ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000001', 'action', 'Mai walks in.', 1),
   ('30000000-0000-0000-0000-000000000003', '20000000-0000-0000-0000-000000000001', 'action', 'She orders tea.', 2);
+
+ALTER TABLE projects ADD COLUMN pro_enabled boolean DEFAULT false;
+ALTER TABLE profiles ADD COLUMN is_pro boolean DEFAULT false;
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
