@@ -107,4 +107,40 @@ describe('ScriptSyncClient', () => {
     await again.sync();
     expect([...srv.state.elements.values()].map((e) => e.content)).toEqual(['Typed on the train.']);
   });
+
+  it('an edit made while a push is on its way is not lost', async () => {
+    const srv = memoryServer();
+    const t = srv.transport(() => true);
+    let during: (() => void) | null = null;
+    const slow: SyncTransport = { ...t, push: async (body) => { const r = await t.push(body); during?.(); during = null; return r; } };
+    const a = new ScriptSyncClient('a', slow, ids);
+    const x = a.insert(null, { element_type: 'action', content: 'Mai' });
+    during = () => a.edit(x, 'Mai runs');
+    await a.sync();
+    expect(a.queue.length).toBe(1);
+    during = () => a.edit(x, 'Mai runs home.');
+    await a.sync();
+    await a.sync();
+    expect(a.queue.length).toBe(0);
+    expect(a.elements().map((e) => e.content)).toEqual(['Mai runs home.']);
+    expect(ordered(srv.state.elements.values()).map((e) => e.content)).toEqual(['Mai runs home.']);
+    expect(a.conflicts).toEqual([]);
+  });
+
+  it('a delete made while the insert is on its way waits for its revision', async () => {
+    const srv = memoryServer();
+    const t = srv.transport(() => true);
+    let during: (() => void) | null = null;
+    const slow: SyncTransport = { ...t, push: async (body) => { const r = await t.push(body); during?.(); during = null; return r; } };
+    const a = new ScriptSyncClient('a', slow, ids);
+    const x = a.insert(null, { element_type: 'action', content: 'Gone soon.' });
+    during = () => a.delete(x);
+    await a.sync();
+    expect(a.queue[0]).toMatchObject({ kind: 'delete', base_rev: -1 });
+    await a.sync();
+    expect(a.queue.length).toBe(0);
+    expect(srv.state.elements.size).toBe(0);
+    expect(a.elements()).toEqual([]);
+    expect(a.conflicts).toEqual([]);
+  });
 });

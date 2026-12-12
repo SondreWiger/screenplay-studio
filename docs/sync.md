@@ -36,8 +36,16 @@ The route reads state, runs the engine and calls `sync_commit_ops()`, which chec
 1. Apply the change locally and queue the op. The queue keeps one edit per element and the text its first queued edit was based on.
 2. `sync()`: push the queue with `since = head`; apply the returned log rows; drop ops the server answered. Offline or failed: the queue stays.
 3. Persist `save()` (head, confirmed elements, queue) and `load()` it on start.
+4. Never change an op that is on its way to the server. A change made while a push is out becomes a new op: an edit carries `base_content` = the text that was sent, so the server merges it cleanly; a delete is queued with `base_rev: -1` and gets the element's revision from the server's answer before it is sent.
 
-Swift and Kotlin clients follow the same three steps and the same key algorithm. Show `metadata.sync_conflict` elements with a marker the writer can resolve.
+Swift and Kotlin clients follow the same steps and the same key algorithm. `docs/sync-vectors.json` (written by `tests/sync/vectors.test.ts`) pins the sort keys and a sample server answer; each client's tests must reproduce it. Show `metadata.sync_conflict` elements with a marker the writer can resolve.
+
+### iPhone and iPad (`mobile/ScreenplayStudio/Core/Sync/`)
+
+- `SortKeys.swift`, `SyncOps.swift`, `ScriptSyncClient.swift`: the same client as the web's, in Swift.
+- `ScriptOpLog.swift`: connects the editor (`EditorViewModel`) for scripts in `dual` or `log` mode. Rows are diffed into ops, the snapshot and queue live in Application Support (not Caches), and the transport calls `/api/sync/scripts/:id` on the website with the Supabase access token. Until the first successful sync the editor keeps saving rows, which the trigger logs.
+- Realtime row events only trigger a pull in op-log mode; applying them as rows would look like local edits.
+- Tests: `mobile/SyncTests/run.sh` on a Mac (no Xcode test target needed).
 
 ## Rollout
 

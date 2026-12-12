@@ -35,6 +35,7 @@
 - The file system bridge is only available to the app's own pages
 
 ### iPhone & iPad app
+- Scripts on the new sync write through the same operation log as the web: offline edits on iPad and iPhone merge with everyone else's line by line, and a line two people changed keeps both versions instead of one overwriting the other
 - Now a universal app with a real iPad layout: a sidebar with Projects, Today, pinned and recent projects, and the project beside it. Works in every orientation, Split View and Slide Over
 - On iPad the script is set on a sheet of paper at real screenplay margins
 - Hardware keyboard support: Tab / ⇧Tab to change element type, ⌥⌘1–8 for a specific type, ⌘N, ⌘S, ⌘J, ⌘1 / ⌘2 / ⌘, and more

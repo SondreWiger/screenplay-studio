@@ -8,6 +8,10 @@
  * - push() sends the queue and catches up from the log in one round trip.
  *   Ops stay queued until the server has answered for them, so going offline
  *   mid-push loses nothing; the server ignores op_ids it has seen.
+ * - An op that is on its way to the server is never changed. A change made
+ *   meanwhile becomes a new op: an edit is based on the text that was sent
+ *   (so the server merges it cleanly), and a delete waits for the server's
+ *   answer to learn the element's revision (base_rev -1 until then).
  */
 import { keyBetween } from './keys';
 import { replay, ordered } from './engine';
@@ -31,6 +35,8 @@ export class ScriptSyncClient {
   private base = new Map<string, SyncElement>();
   queue: ScriptOp[] = [];
   private seq = 0;
+  /** op_ids sent and not yet answered. */
+  private inflight = new Set<string>();
   private listeners = new Set<() => void>();
   conflicts: OpResult[] = [];
 
@@ -74,21 +80,38 @@ export class ScriptSyncClient {
     return id;
   }
 
+  private open<K extends ScriptOp['kind']>(kind: K, id: string) {
+    return this.queue.find((o) => o.kind === kind && o.element_id === id && !this.inflight.has(o.op_id)) as Extract<ScriptOp, { kind: K }> | undefined;
+  }
+
+  /** The text of the latest queued op for this element, if any carries one. */
+  private queuedText(id: string): string | undefined {
+    for (let i = this.queue.length - 1; i >= 0; i--) {
+      const o = this.queue[i];
+      if (o.element_id !== id) continue;
+      if (o.kind === 'insert') return o.fields.content;
+      if (o.kind === 'edit' && o.content !== undefined) return o.content;
+    }
+    return undefined;
+  }
+
   edit(id: string, content?: string, attrs?: AttrFields) {
-    const pendingInsert = this.queue.find((o) => o.kind === 'insert' && o.element_id === id) as Extract<ScriptOp, { kind: 'insert' }> | undefined;
+    const pendingInsert = this.open('insert', id);
+    const pending = this.open('edit', id);
     if (pendingInsert) {
       // Not on the server yet: fold the edit into the insert.
       pendingInsert.fields = { ...pendingInsert.fields, ...attrs, content: content ?? pendingInsert.fields.content };
+    } else if (pending) {
+      if (content !== undefined) pending.content = content;
+      if (attrs) pending.attrs = { ...pending.attrs, ...attrs };
     } else {
-      const pending = this.queue.find((o) => o.kind === 'edit' && o.element_id === id) as Extract<ScriptOp, { kind: 'edit' }> | undefined;
-      if (pending) {
-        if (content !== undefined) pending.content = content;
-        if (attrs) pending.attrs = { ...pending.attrs, ...attrs };
-      } else {
-        const b = this.base.get(id);
-        if (!b) return;
-        this.queue.push({ kind: 'edit', op_id: this.opId(), element_id: id, base_rev: b.rev, base_content: b.content, content, attrs });
-      }
+      const b = this.base.get(id);
+      const sent = this.queue.some((o) => o.element_id === id && this.inflight.has(o.op_id));
+      if (!b && !sent) return;
+      // Based on what this device last sent, so the server's three-way merge
+      // sees our own earlier text as the common ancestor.
+      const baseContent = this.queuedText(id) ?? b?.content;
+      this.queue.push({ kind: 'edit', op_id: this.opId(), element_id: id, base_rev: b?.rev ?? 0, base_content: baseContent, content, attrs });
     }
     this.emit();
   }
@@ -98,22 +121,43 @@ export class ScriptSyncClient {
     const els = this.elements().filter((e) => e.id !== id);
     const i = afterId ? els.findIndex((e) => e.id === afterId) : -1;
     const key = keyBetween(i >= 0 ? els[i].sort_key : null, els[i + 1]?.sort_key ?? null);
-    const pendingInsert = this.queue.find((o) => o.kind === 'insert' && o.element_id === id) as Extract<ScriptOp, { kind: 'insert' }> | undefined;
+    const pendingInsert = this.open('insert', id);
     if (pendingInsert) pendingInsert.sort_key = key;
     else {
-      this.queue = this.queue.filter((o) => !(o.kind === 'move' && o.element_id === id));
+      this.queue = this.queue.filter((o) => !(o.kind === 'move' && o.element_id === id && !this.inflight.has(o.op_id)));
       this.queue.push({ kind: 'move', op_id: this.opId(), element_id: id, sort_key: key });
     }
     this.emit();
   }
 
   delete(id: string) {
-    const wasLocal = this.queue.some((o) => o.kind === 'insert' && o.element_id === id);
     const b = this.base.get(id);
-    if (!wasLocal && !b) return;
-    this.queue = this.queue.filter((o) => o.element_id !== id);
-    if (!wasLocal) this.queue.push({ kind: 'delete', op_id: this.opId(), element_id: id, base_rev: b!.rev });
+    const sent = this.queue.some((o) => o.element_id === id && this.inflight.has(o.op_id));
+    const localOnly = this.queue.some((o) => o.kind === 'insert' && o.element_id === id && !this.inflight.has(o.op_id));
+    if (!localOnly && !b && !sent) return;
+    this.queue = this.queue.filter((o) => o.element_id !== id || this.inflight.has(o.op_id));
+    // An element the server is still creating gets its revision once it answers.
+    if (!localOnly) this.queue.push({ kind: 'delete', op_id: this.opId(), element_id: id, base_rev: sent ? -1 : b!.rev });
     this.emit();
+  }
+
+  /**
+   * The ops to send now. A delete still waiting for a revision goes once
+   * nothing earlier for its element is in the same batch.
+   */
+  private outgoing(): ScriptOp[] {
+    const out: ScriptOp[] = [];
+    const touched = new Set<string>();
+    for (const o of this.queue) {
+      if (o.kind === 'delete' && o.base_rev < 0) {
+        if (touched.has(o.element_id)) break;
+        const b = this.base.get(o.element_id);
+        o.base_rev = b ? b.rev : 0;
+      }
+      touched.add(o.element_id);
+      out.push(o);
+    }
+    return out;
   }
 
   private apply(rows: LoggedOp[]) {
@@ -131,8 +175,14 @@ export class ScriptSyncClient {
       this.head = first.head;
     }
     if (this.queue.length) {
-      const sent = [...this.queue];
-      const res = await this.transport.push({ client_id: this.clientId, ops: sent, since: this.head });
+      const sent = this.outgoing();
+      sent.forEach((o) => this.inflight.add(o.op_id));
+      let res: Awaited<ReturnType<SyncTransport['push']>>;
+      try {
+        res = await this.transport.push({ client_id: this.clientId, ops: sent, since: this.head });
+      } finally {
+        sent.forEach((o) => this.inflight.delete(o.op_id));
+      }
       this.apply(res.ops);
       const answered = new Set(res.results.map((r) => r.op_id));
       this.queue = this.queue.filter((o) => !answered.has(o.op_id));

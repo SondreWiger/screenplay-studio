@@ -42,6 +42,15 @@ final class EditorViewModel: ObservableObject {
     private var flushTask: Task<Void, Never>?
     private var cacheTask: Task<Void, Never>?
     private var liveTask: Task<Void, Never>?
+    private var retryTask: Task<Void, Never>?
+
+    /// Set when the script syncs through the op log (`sync_mode` dual or log).
+    /// Edits then go up as element ops that merge with other devices' offline
+    /// work, instead of row writes. See docs/sync.md.
+    private var opLog: ScriptOpLog?
+    private var hasPendingRowWork: Bool {
+        !pendingPatches.isEmpty || !pendingInserts.isEmpty || !pendingDeletes.isEmpty || needsReorder
+    }
 
     /// True while a collaborator's edit is arriving, so the banner can say so.
     @Published private(set) var lastRemoteEditAt: Date?
@@ -81,6 +90,13 @@ final class EditorViewModel: ObservableObject {
     }
 
     private func applyLive(_ change: RealtimeChange) {
+        // On the op log, rows from the socket are only a nudge: the log has
+        // the same change with its sequence number, and applying the row here
+        // would read as our own edit on the next save.
+        if opLog != nil {
+            scheduleOpLogSync(after: .milliseconds(400))
+            return
+        }
         // Our own saves come back over the socket too. An echo that matches
         // what's already on screen stops here, before it costs a sort, a cache
         // write and a redraw.
@@ -198,11 +214,35 @@ final class EditorViewModel: ObservableObject {
             focusedElementID = first.id
             scheduleFlush()
         }
+        if fetched { await enableOpLogIfNeeded() }
+    }
+
+    /// Switch this editor to the op log when the script asks for it. Row edits
+    /// still unsent go up first, so nothing is recorded twice; if the user
+    /// types while this runs, it waits for the next load.
+    private func enableOpLogIfNeeded() async {
+        guard opLog == nil, await ScriptOpLog.isEnabled(scriptID: scriptID) else { return }
+        if hasPendingRowWork { await flush() }
+        guard !hasPendingRowWork else { return }
+        let log = ScriptOpLog(scriptID: scriptID)
+        guard let rows = try? await log.activate(current: elements), log.isReady, !hasPendingRowWork else { return }
+        opLog = log
+        if rows != elements { elements = rows }
+        scheduleCacheSave()
     }
 
     /// Returns true when the server answered, even with no rows.
     @discardableResult
     func refresh() async -> Bool {
+        if let opLog {
+            do {
+                let rows = try await opLog.sync(current: { self.elements })
+                if rows != elements { elements = rows }
+                return true
+            } catch {
+                return false
+            }
+        }
         // Don't clobber unsent local work with a server snapshot that predates it.
         guard pendingPatches.isEmpty, pendingInserts.isEmpty, pendingDeletes.isEmpty else { return false }
 
@@ -418,6 +458,10 @@ final class EditorViewModel: ObservableObject {
 
     /// Pushes everything queued. Safe to call repeatedly.
     func flush() async {
+        if let opLog {
+            await flushOpLog(opLog)
+            return
+        }
         guard !pendingPatches.isEmpty || !pendingInserts.isEmpty || !pendingDeletes.isEmpty || needsReorder
         else { return }
 
@@ -522,6 +566,58 @@ final class EditorViewModel: ObservableObject {
         pendingInserts.removeAll()
         pendingPatches.removeAll()
         pendingDeletes.removeAll()
+    }
+
+    /// Op-log save: the row bookkeeping above is replaced by one diff of the
+    /// rows into element ops, then a push that also pulls everyone else's.
+    private func flushOpLog(_ log: ScriptOpLog) async {
+        pendingPatches.removeAll()
+        pendingInserts.removeAll()
+        pendingDeletes.removeAll()
+        needsReorder = false
+
+        guard NetworkMonitor.shared.isOnline else {
+            log.record(elements) // queued and stored on the device
+            saveState = log.unsentCount > 0 ? .queuedOffline(log.unsentCount) : .idle
+            return
+        }
+        if log.unsentCount > 0 || saveState == .pending { saveState = .saving }
+        do {
+            let rows = try await log.sync(current: { self.elements })
+            if rows != elements {
+                if rows.count != elements.count || zip(rows, elements).contains(where: { $0.content != $1.content && $0.id != focusedElementID }) {
+                    lastRemoteEditAt = Date()
+                }
+                elements = rows
+            }
+            if log.client.conflicts.isEmpty {
+                errorMessage = nil
+            } else {
+                // Both versions are in the script, flagged; say so once.
+                errorMessage = "Someone edited the same line while you were offline. Both versions are kept, one after the other."
+                log.client.clearConflicts()
+            }
+            saveState = log.unsentCount > 0 ? .pending : .saved(Date())
+            await LocalCache.shared.save(elements, for: LocalCache.Key.elements(scriptID))
+            if log.unsentCount > 0 { scheduleOpLogSync(after: .seconds(1)) }
+        } catch is CancellationError {
+            saveState = .pending
+        } catch let error as SupabaseError where error.isRetryable || error == .offline {
+            saveState = .queuedOffline(log.unsentCount)
+            scheduleOpLogSync(after: .seconds(15))
+        } catch {
+            saveState = .failed((error as? SupabaseError)?.errorDescription ?? error.localizedDescription)
+            scheduleOpLogSync(after: .seconds(30))
+        }
+    }
+
+    private func scheduleOpLogSync(after delay: Duration) {
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, let log = self.opLog else { return }
+            await self.flushOpLog(log)
+        }
     }
 
     /// Called when the editor is dismissed — never leave the screen with unsent work.
