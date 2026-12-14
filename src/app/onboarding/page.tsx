@@ -161,14 +161,19 @@ export default function OnboardingPage() {
     }
 
     if (wantsCompany && companyName.trim()) {
-      const slug = companyName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      const { data: co, error: companyError } = await supabase.from('companies').insert({
+      // A name with no latin letters gives an empty slug; a taken slug gets a short suffix.
+      const base = companyName.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'company';
+      const insert = (slug: string) => supabase.from('companies').insert({
         name: companyName.trim(),
         slug,
         owner_id: user.id,
       }).select().single();
+      let { data: co, error: companyError } = await insert(base);
+      if (companyError?.code === '23505' && /slug/.test(companyError.message)) {
+        ({ data: co, error: companyError } = await insert(`${base}-${Math.random().toString(36).slice(2, 6)}`));
+      }
 
-      if (companyError) { toast.error('Failed to create company'); setSaving(false); return; }
+      if (companyError) { toast.error(`Failed to create company: ${companyError.message}`); setSaving(false); return; }
       if (co) {
         await supabase.from('profiles').update({ company_id: co.id }).eq('id', user.id);
         useAuthStore.getState().setUser({
