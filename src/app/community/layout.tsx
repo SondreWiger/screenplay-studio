@@ -1,9 +1,10 @@
+import { siteUrl } from '@/lib/site-url';
 import { Metadata } from 'next';
 import { SupportButton } from '@/components/SupportButton';
 import { CommunityNav } from '@/components/CommunityNav';
 import { CommunityShell } from '@/components/community/CommunityShell';
 
-const BASE_URL = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = () => siteUrl();
 
 const _ogCommunity = `/api/og?${new URLSearchParams({
   type:    'post',

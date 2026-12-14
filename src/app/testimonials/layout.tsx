@@ -1,7 +1,8 @@
+import { siteUrl } from '@/lib/site-url';
 import { AppShell } from '@/components/shell/AppShell';
 import { Metadata } from 'next';
 
-const BASE_URL = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = () => siteUrl();
 
 const ogImage = `/api/og?${new URLSearchParams({
   type:     'testimonials',

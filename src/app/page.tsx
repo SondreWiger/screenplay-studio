@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteVersion } from '@/components/SiteVersion';
@@ -8,10 +9,11 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const SITE_URL = siteUrl();
 
 export const metadata: Metadata = {
   title: 'Screenplay Studio — Write, plan, and collaborate on screenplays',
+  alternates: { canonical: '/' },
   description: 'Free screenwriting software with a professional script editor, scene breakdowns, shot lists, scheduling tools, and real-time collaboration. Write your next film or TV script.',
   openGraph: {
     type: 'website',

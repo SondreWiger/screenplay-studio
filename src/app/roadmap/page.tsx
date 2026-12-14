@@ -1,7 +1,8 @@
+import { siteUrl } from '@/lib/site-url';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const SITE_URL = siteUrl();
 const DESC = 'Screenplay Studio 4.0 lands on the web on 16 March 2027, and on iPhone, iPad and Android on 14 April. Here is what ships when.';
 const OG = `${SITE_URL}/api/og?title=${encodeURIComponent('Roadmap')}&subtitle=${encodeURIComponent(DESC)}`;
 

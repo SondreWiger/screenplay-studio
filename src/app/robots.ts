@@ -1,7 +1,8 @@
+import { siteUrl } from '@/lib/site-url';
 import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+  const baseUrl = siteUrl();
 
   return {
     rules: [
@@ -42,13 +43,11 @@ export default function robots(): MetadataRoute.Robots {
           '/3add3530-3324-4cf9-89c6-bb33db94b66e',
         ],
       },
-      // Block AI training crawlers from ALL content
+      // Block AI *training* crawlers. Answer-engine fetchers (ChatGPT search,
+      // Perplexity, DuckAssist) stay allowed: they cite and link, which is how
+      // people asking "free Final Draft alternative" find us.
       {
         userAgent: 'GPTBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'ChatGPT-User',
         disallow: ['/'],
       },
       {
@@ -88,10 +87,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/'],
       },
       {
-        userAgent: 'PerplexityBot',
-        disallow: ['/'],
-      },
-      {
         userAgent: 'YouBot',
         disallow: ['/'],
       },
@@ -114,11 +109,6 @@ export default function robots(): MetadataRoute.Robots {
       },
       {
         userAgent: 'xAI-Bot',
-        disallow: ['/'],
-      },
-      // DuckDuckGo AI assistant
-      {
-        userAgent: 'DuckAssistBot',
         disallow: ['/'],
       },
       // AI2 (Allen Institute for AI)
@@ -148,11 +138,6 @@ export default function robots(): MetadataRoute.Robots {
       // Scrapy (generic scraping framework)
       {
         userAgent: 'Scrapy',
-        disallow: ['/'],
-      },
-      // OAI SearchBot (OpenAI search)
-      {
-        userAgent: 'OAI-SearchBot',
         disallow: ['/'],
       },
     ],

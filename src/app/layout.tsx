@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Courier_Prime } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
@@ -20,7 +21,7 @@ const courierPrime = Courier_Prime({
   display: 'swap',
 });
 
-const BASE_URL = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = () => siteUrl();
 
 export const viewport: Viewport = {
   themeColor: '#070710',
@@ -50,11 +51,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: 'Write screenplays, plan productions, and collaborate with your team. Script editor, scene breakdowns, shot lists, scheduling, budget tracking, and more.',
     keywords: ['screenplay', 'screenwriting', 'film production', 'script writing', 'screenplay studio', 'script editor', 'screenwriting software', 'film pre-production', 'script breakdown', 'shot list', 'collaborative screenwriting'],
+    // No canonical here: a layout canonical is inherited by every page, which told
+    // search engines that every page was a copy of the home page.
     alternates: {
-      canonical: BASE_URL(),
-      languages: {
-        en: BASE_URL(),
-      },
       types: {
         'application/rss+xml': '/api/rss',
       },

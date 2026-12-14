@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import ContributorsList from '@/components/ContributorsList';
@@ -5,7 +6,7 @@ import { isOpenSourceEnabled } from '@/lib/site-settings';
 
 export async function generateMetadata(): Promise<Metadata> {
   const oss = await isOpenSourceEnabled();
-  const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+  const SITE_URL = siteUrl();
   const desc = oss
     ? 'Why we built an open-source screenwriting suite — and where we want to take it.'
     : 'Why we built Screenplay Studio — and where we want to take it.';
