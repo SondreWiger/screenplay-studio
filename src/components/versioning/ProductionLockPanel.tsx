@@ -22,6 +22,8 @@ const SWATCH: Record<string, string> = {
 export function ProductionLockPanel({ scriptId, canManage }: { scriptId: string; canManage: boolean }) {
   const [info, setInfo] = useState<PagesInfo | null>(null);
   const [busy, setBusy] = useState(false);
+  const [needsPro, setNeedsPro] = useState(false);
+  const [confirmUnlock, setConfirmUnlock] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetch(`/api/scripts/${scriptId}/pages`);
@@ -34,6 +36,7 @@ export function ProductionLockPanel({ scriptId, canManage }: { scriptId: string;
     try {
       const r = await fetch(`/api/scripts/${scriptId}/${path}`, { method });
       const body = await r.json().catch(() => ({}));
+      if (r.status === 402) { setNeedsPro(true); return; }
       if (!r.ok) throw new Error(body.error || 'Failed');
       toast.success(done);
       await load();
@@ -41,6 +44,7 @@ export function ProductionLockPanel({ scriptId, canManage }: { scriptId: string;
       toast.error(e instanceof Error ? e.message : 'Failed');
     } finally {
       setBusy(false);
+      setConfirmUnlock(false);
     }
   };
 
@@ -74,8 +78,24 @@ export function ProductionLockPanel({ scriptId, canManage }: { scriptId: string;
           {canManage && info.locked && info.changedPages.length > 0 && info.revision && (
             <Button loading={busy} onClick={() => call('POST', 'revisions', `${info.revision!.label} pages issued`)}>Issue {info.revision.label} pages</Button>
           )}
+          {canManage && info.locked && (confirmUnlock ? (
+            <>
+              <Button variant="danger" loading={busy} onClick={() => call('DELETE', 'lock', 'Back to a writing draft')}>Unlock: renumber scenes and pages</Button>
+              <Button variant="ghost" onClick={() => setConfirmUnlock(false)}>Keep locked</Button>
+            </>
+          ) : (
+            <Button variant="ghost" onClick={() => setConfirmUnlock(true)}>Unlock</Button>
+          ))}
         </div>
       </div>
+      {needsPro && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-surface-800 pt-4">
+          <p className="text-sm text-surface-300">
+            Locking and coloured revisions are part of Pro, the production layer. Writing stays free on every device.
+          </p>
+          <a href="/pro"><Button>See Pro</Button></a>
+        </div>
+      )}
     </Card>
   );
 }

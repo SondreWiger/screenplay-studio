@@ -6,6 +6,12 @@
 - Public trust page at `/trust`: the five promises of 4.0 and where each stands, the bar 4.0 must clear before it ships, and plain facts about your work (yours, never used for AI training, never sold, export any time). Linked from the footer and the roadmap, plus `/.well-known/security.txt`
 - Northem Development links now go to dev.northem.group
 
+### Production lock fixes
+- Locking a script for production no longer freezes the writing. Scene numbers and pages freeze; edits go on and come out as the next coloured pages, as intended. Freezing edits (read-only for everyone) is its own padlock in the editor again. Run `supabase db push` (migration `20261215130000_production_lock_keeps_writing.sql`), which also unfreezes scripts that were frozen only by the lock
+- The editor shows a production-locked script: a bar with the open revision colour ("changes go into the Blue pages"), A-numbers for new scenes (12A) as they will print, and no manual colour picker
+- Revisions page: an Unlock button (with a second click to confirm), and a clear "part of Pro" note with a link instead of an error when the project isn't Pro
+- The Pro page lists the production layer: lock and coloured revisions, sides, one Pro on every device
+
 ### One Pro on every device
 - Pro bought in the App Store or on Google Play is the same Pro as on the web. The server checks every purchase with Apple or Google itself, and a purchase belongs to one account. See `docs/store.md`
 - iPhone and iPad: Settings → Pro, with monthly and yearly plans, restore, and a link to manage the plan where it was bought
