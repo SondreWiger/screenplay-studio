@@ -864,6 +864,7 @@ export default async function LandingPage() {
                 ['Blog', '/blog'],
                 ['Changelog', '/changelog'],
                 ['Roadmap', '/roadmap'],
+                ['Trust', '/trust'],
                 ['Tools', '/tools'],
               ].map(([label, href]) => (
                 <a
@@ -876,7 +877,7 @@ export default async function LandingPage() {
               ))}
             </div>
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] uppercase tracking-[0.04em] transition-colors duration-300"

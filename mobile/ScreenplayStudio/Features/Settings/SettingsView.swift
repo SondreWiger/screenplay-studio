@@ -12,6 +12,7 @@ struct SettingsView: View {
     @State private var isConfirmingDelete = false
     @State private var deleteError: String?
     @State private var isSyncing = false
+    @ObservedObject private var pro = ProStore.shared
 
     var body: some View {
         List {
@@ -39,11 +40,13 @@ struct SettingsView: View {
             case .writing:      WritingSettingsView()
             case .projectTools: HubToolsEditor()
             case .diagnostics:  DiagnosticsView()
+            case .pro:          ProView()
             }
         }
         .task {
             pendingCount = await SyncQueue.shared.count
             await auth.loadProfile()
+            await pro.refreshStatus()
         }
         .confirmationDialog(
             "Sign out of Screenplay Studio?",
@@ -103,6 +106,13 @@ struct SettingsView: View {
             .padding(.vertical, 4)
             .listRowBackground(Theme.card)
             .accessibilityElement(children: .combine)
+
+            NavigationLink(value: SettingsRoute.pro) {
+                SettingsRow(symbol: "seal.fill", tint: Theme.accent, title: "Pro") {
+                    Text(pro.isPro ? "On" : "For productions")
+                }
+            }
+            .listRowBackground(Theme.card)
         }
     }
 

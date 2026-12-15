@@ -138,7 +138,7 @@ export default function LegalCenterPage() {
           <div className="flex-1 min-w-0">
             <p className="text-[11px] uppercase tracking-[0.04em] text-white/55 mb-1">Platform Operator</p>
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-base font-semibold text-white hover:text-brand-500 transition-colors"
@@ -153,13 +153,13 @@ export default function LegalCenterPage() {
           </div>
           <div className="shrink-0 flex flex-col items-start sm:items-end gap-2">
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
               style={{ color: '#FF5F1F' }}
             >
-              development.northem.no
+              dev.northem.group
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>

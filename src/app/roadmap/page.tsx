@@ -184,6 +184,7 @@ export default function RoadmapPage() {
           <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.07] pt-8">
             <p className="text-sm text-white/45">Dates can move. When they do, this page changes and says why. Writing stays free on every device.</p>
             <div className="flex gap-3">
+              <Link href="/trust" className="border border-white/15 px-4 py-2 text-sm text-white/80 transition-colors hover:border-white/40 hover:text-white">Trust</Link>
               <Link href="/changelog" className="border border-white/15 px-4 py-2 text-sm text-white/80 transition-colors hover:border-white/40 hover:text-white">Changelog</Link>
               <Link href="/feedback" className="px-4 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90" style={{ background: ORANGE }}>Tell us what you need</Link>
             </div>

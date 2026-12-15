@@ -42,6 +42,7 @@ struct ScreenplayStudioApp: App {
                     }
                     #endif
                     MacWindow.configure()
+                    ProStore.shared.start()
                     await auth.bootstrap()
                     Haptics.prepare()
                 }

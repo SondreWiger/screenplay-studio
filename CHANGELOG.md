@@ -3,6 +3,13 @@
 ## Unreleased (4.0)
 
 - Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
+- Public trust page at `/trust`: the five promises of 4.0 and where each stands, the bar 4.0 must clear before it ships, and plain facts about your work (yours, never used for AI training, never sold, export any time). Linked from the footer and the roadmap, plus `/.well-known/security.txt`
+- Northem Development links now go to dev.northem.group
+
+### One Pro on every device
+- Pro bought in the App Store or on Google Play is the same Pro as on the web. The server checks every purchase with Apple or Google itself, and a purchase belongs to one account. See `docs/store.md`
+- iPhone and iPad: Settings → Pro, with monthly and yearly plans, restore, and a link to manage the plan where it was bought
+- Run `supabase db push` (migration `20261215120000_store_purchases.sql`)
 ### Broadcast moved to TVOS
 - The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now
 - New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
