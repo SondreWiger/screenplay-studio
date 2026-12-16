@@ -16,6 +16,7 @@
 - The web editor's page breaks and page numbers now come from the same Final Draft-rules pager the server prints with (screenplays; stage plays, audio dramas and comics keep their own layout). What you see while writing is what the PDF, the iPad and the schedule say
 - In a production-locked script the editor shows the locked page labels (34, 34A, 35-36), so you can see where A-pages will fall before you issue them
 - The pager runs a beat behind typing, so long scripts never slow the keyboard down
+- iPhone and iPad editor: a production-locked script says so in the top bar, with the colour edits go into ("Locked · Blue")
 
 ### One Pro on every device
 - Pro bought in the App Store or on Google Play is the same Pro as on the web. The server checks every purchase with Apple or Google itself, and a purchase belongs to one account. See `docs/store.md`

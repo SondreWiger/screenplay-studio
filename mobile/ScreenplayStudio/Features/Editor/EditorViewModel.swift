@@ -24,6 +24,9 @@ final class EditorViewModel: ObservableObject {
 
     /// Element currently holding the keyboard.
     @Published var focusedElementID: String?
+    /// Set when the script is production-locked: scene numbers and pages are
+    /// frozen and every edit goes into this revision set ("Blue", "Double Pink").
+    @Published private(set) var openRevision: String?
 
     let scriptID: String
     let projectID: String
@@ -215,6 +218,31 @@ final class EditorViewModel: ObservableObject {
             scheduleFlush()
         }
         if fetched { await enableOpLogIfNeeded() }
+        await loadLockState()
+    }
+
+    private struct LockState: Decodable {
+        let lockedAt: String?
+        let revisionSet: Int?
+        enum CodingKeys: String, CodingKey {
+            case lockedAt = "locked_at"
+            case revisionSet = "revision_set"
+        }
+    }
+
+    private func loadLockState() async {
+        let query = PostgrestQuery("scripts").select("locked_at,revision_set").eq("id", scriptID).limit(1)
+        guard let state: LockState = try? await Supabase.shared.executeSingle(query) else { return }
+        openRevision = state.lockedAt == nil ? nil : Self.revisionLabel(state.revisionSet ?? 1)
+    }
+
+    /// Same sequence and names as the server (src/lib/pager/lock.ts).
+    static func revisionLabel(_ n: Int) -> String {
+        let colours = ["White", "Blue", "Pink", "Yellow", "Green", "Goldenrod", "Buff", "Salmon", "Cherry"]
+        let passes = ["", "", "Double ", "Triple ", "Quadruple "]
+        let pass = n / colours.count + 1
+        let prefix = pass < passes.count ? passes[pass] : "\(pass)x "
+        return n == 0 ? "White (locked)" : prefix + colours[n % colours.count]
     }
 
     /// Switch this editor to the op log when the script asks for it. Row edits
