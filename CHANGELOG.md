@@ -12,6 +12,11 @@
 - Revisions page: an Unlock button (with a second click to confirm), and a clear "part of Pro" note with a link instead of an error when the project isn't Pro
 - The Pro page lists the production layer: lock and coloured revisions, sides, one Pro on every device
 
+### Pages you can trust
+- The web editor's page breaks and page numbers now come from the same Final Draft-rules pager the server prints with (screenplays; stage plays, audio dramas and comics keep their own layout). What you see while writing is what the PDF, the iPad and the schedule say
+- In a production-locked script the editor shows the locked page labels (34, 34A, 35-36), so you can see where A-pages will fall before you issue them
+- The pager runs a beat behind typing, so long scripts never slow the keyboard down
+
 ### One Pro on every device
 - Pro bought in the App Store or on Google Play is the same Pro as on the web. The server checks every purchase with Apple or Google itself, and a purchase belongs to one account. See `docs/store.md`
 - iPhone and iPad: Settings → Pro, with monthly and yearly plans, restore, and a link to manage the plan where it was bought

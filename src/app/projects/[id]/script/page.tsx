@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback, memo, useMemo, Fragment } from 'react';
+import { useEffect, useState, useRef, useCallback, memo, useMemo, useDeferredValue, Fragment } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -40,11 +40,13 @@ import {
   serializeVersionConfig,
   deserializeVersionConfig,
 } from '@/lib/versioning';
-import { paginateScript, type PaginatedPage } from '@/lib/screenplay-paginator';
+import { paginateScript } from '@/lib/screenplay-paginator';
 import { createScriptDraft, draftStampText, draftStampCSS, draftQrHTML, draftQrCSS } from '@/lib/scripts/drafts';
 import { PRINT_REFLOW_SCRIPT, printReflowCSS } from '@/lib/scripts/print-reflow';
 import { logWork } from '@/lib/work-tracker';
-import { numberLockedScenes, revisionSet } from '@/lib/pager/lock';
+import { numberLockedScenes, revisionSet, type LockedPage } from '@/lib/pager/lock';
+import { pageIndex, groupPages } from '@/lib/pager/editor';
+import type { PageLayout } from '@/lib/pager/layout';
 
 // Display Settings — persisted in localStorage
 interface DisplaySettings {
@@ -1057,11 +1059,27 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
   // Paginate elements into hard pages using the shared screenplay-paginator.
   // Returns both the ordered pages array (for rendering) and a quick-lookup map.
   const scriptPageSize = (currentProject?.page_size as 'letter' | 'a4') || 'letter';
-  const paginatorResult = useMemo(
-    () => paginateScript(elements, scriptPageSize),
-    [elements, scriptPageSize],
+  // Screenplays use the one 4.0 pager (Final Draft rules, locked A-pages), the same
+  // one the server prints with, so the pages here are the pages everyone gets.
+  // It runs on a deferred copy of the script so typing never waits for it.
+  const usesFinalDraftPager = !isAudioDrama && !isStagePlay && !isComic;
+  const deferredElements = useDeferredValue(elements);
+  const lockedPages = (currentScript?.locked_at ? (currentScript as { locked_pages?: LockedPage[] | null }).locked_pages : null) ?? null;
+  const lockedLayout = (currentScript as { locked_layout?: PageLayout | null } | null)?.locked_layout ?? null;
+  const fdIndex = useMemo(
+    () => (usesFinalDraftPager ? pageIndex(deferredElements, scriptPageSize, lockedPages ? { pages: lockedPages, layout: lockedLayout } : null) : null),
+    [usesFinalDraftPager, deferredElements, scriptPageSize, lockedPages, lockedLayout],
   );
+  const paginatorResult = useMemo(() => {
+    if (fdIndex) {
+      const r = groupPages(elements, fdIndex);
+      return { pages: r.pages, elementPageMap: r.elementPageMap, elementPageLabel: r.elementPageLabel as Record<string, string> | null, pageCount: r.pageCount };
+    }
+    const r = paginateScript(elements, scriptPageSize);
+    return { pages: r.pages.map((p) => ({ ...p, label: String(p.pageNum) })), elementPageMap: r.elementPageMap, elementPageLabel: null as Record<string, string> | null, pageCount: r.pages.length };
+  }, [fdIndex, elements, scriptPageSize]);
   const elementPages = paginatorResult.elementPageMap;
+  const elementPageLabels = paginatorResult.elementPageLabel;
 
   const sceneHeadings = elements.filter((e) => e.element_type === 'scene_heading');
   const chapterMarkers = elements.filter((e) => e.element_type === 'chapter_marker');
@@ -1105,7 +1123,7 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
     return map;
   }, [elements]);
 
-  const totalPages = paginatorResult.pages.length || 1;
+  const totalPages = paginatorResult.pageCount || 1;
 
   // Auto-track pages written per session
   // Captures the page count when the user first lands on the script, then
@@ -2747,7 +2765,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
             </div>
           ) : (
             <>
-              {paginatorResult.pages.map((page: PaginatedPage, pageIdx: number) => {
+              {paginatorResult.pages.map((page, pageIdx: number) => {
                 // When a search is active, check if this page has any matching elements
                 const pageHasVisible = !searchQuery || page.elements.some(
                   (el) => !collapsedElementIds.has(el.id) && (el.content || '').toLowerCase().includes(searchQuery.toLowerCase()),
@@ -2762,7 +2780,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                         'text-center text-[11px] font-screenplay select-none pointer-events-none py-1',
                         darkMode ? 'text-surface-500' : 'text-gray-400',
                       )}>
-                        {page.pageNum}.
+                        {page.label}.
                       </div>
                     )}
                     <div
@@ -2824,7 +2842,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                             characterNames={characterNames}
                             isHighlighted={searchQuery !== '' && (element.content || '').replace(/<[^>]*>/g, '').toLowerCase().includes(searchQuery.toLowerCase())}
                             showPageBreak={false}
-                            pageNumber={elementPages[element.id]}
+                            pageNumber={elementPageLabels?.[element.id] ?? elementPages[element.id]}
                             onFocused={(type) => setActiveElementType(type)}
                             collaborators={collabMap[element.id] || NO_COLLABORATORS}
                             projectId={params.id}
@@ -2876,7 +2894,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                         'text-right text-[10pt] font-screenplay select-none pointer-events-none pt-4',
                         darkMode ? 'text-surface-500' : 'text-gray-400',
                       )}>
-                        {page.pageNum}.
+                        {page.label}.
                       </div>
                     )}
                     </div>
@@ -3839,7 +3857,7 @@ interface LineEditorProps {
   characterNames: string[];
   isHighlighted: boolean;
   showPageBreak: boolean;
-  pageNumber?: number;
+  pageNumber?: number | string;
   onFocused: (type: ScriptElementType) => void;
   collaborators: CollabCursor[];
   projectId: string;
