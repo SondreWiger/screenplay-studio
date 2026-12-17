@@ -3,6 +3,12 @@
 ## Unreleased (4.0)
 
 - Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
+
+### Pictures on the Ideas board
+- Add a picture to any idea: choose a file, drop it, paste it (Cmd/Ctrl+V), or use a link. Works in the Capture Idea dialog and from the picture button on each card
+- Drop a picture straight onto a card to give it that picture, or onto a column to make a new idea from each picture. Paste a picture anywhere on the board to capture it as a new Spark
+- JPG, PNG, WebP, GIF, AVIF, SVG, BMP, and HEIC where the browser can open it. Big photos are shrunk in the browser (max 2400 px, about 2 MB) and location data is stripped before upload; small GIFs stay animated
+- No database change: pictures go to the existing `project-covers` bucket under `<project>/ideas/`
 ### Broadcast moved to TVOS
 - The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now
 - New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there
