@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__NAME__ · offline</title>
+<style>
+  :root { color-scheme: light dark; --bg:#0c0c0d; --fg:#ededed; --mute:#8a8a8f; --line:#232326; --accent:#ff5a1f; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fafafa; --fg:#111; --mute:#6b6b70; --line:#e4e4e7; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 72px 32px; }
+  .label { font: 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
+  h1 { font-size: 28px; font-weight: 700; letter-spacing:-.02em; margin: 10px 0 6px; }
+  p { color: var(--mute); margin: 0 0 28px; max-width: 56ch; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); margin-right:8px; vertical-align:1px; }
+  section { border-top: 1px solid var(--line); padding: 18px 0; }
+  ul { list-style:none; margin: 10px 0 0; padding: 0; }
+  li { display:flex; justify-content:space-between; gap:16px; padding: 7px 0; border-bottom:1px solid var(--line); }
+  li span:last-child { color:var(--mute); font-variant-numeric: tabular-nums; }
+  .empty { color: var(--mute); padding: 7px 0; }
+  button { font: inherit; background: var(--fg); color: var(--bg); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <div class="label"><span class="dot"></span>Offline</div>
+  <h1>__NAME__ will open as soon as you are back online.</h1>
+  <p>Nothing is lost. Work you did offline is saved on this computer and syncs by itself when the connection returns.</p>
+  <button id="retry">Try now</button>
+  <section>
+    <div class="label">Saved on this computer</div>
+    <ul id="docs"><li class="empty">Nothing yet</li></ul>
+  </section>
+  <section>
+    <div class="label">Flow shelf</div>
+    <ul id="shelf"><li class="empty">Empty</li></ul>
+  </section>
+</main>
+<script>
+  var TARGET = "__TARGET__";
+  function ago(s) { var d = Math.max(0, Date.now() / 1000 - s); return d < 90 ? 'just now' : d < 5400 ? Math.round(d / 60) + ' min ago' : d < 129600 ? Math.round(d / 3600) + ' h ago' : Math.round(d / 86400) + ' days ago'; }
+  function fill(id, rows) {
+    var ul = document.getElementById(id);
+    if (!rows.length) return;
+    ul.innerHTML = '';
+    rows.forEach(function (r) { var li = document.createElement('li'); var a = document.createElement('span'); var b = document.createElement('span'); a.textContent = r[0]; b.textContent = r[1]; li.append(a, b); ul.append(li); });
+  }
+  function load() {
+    var d = window.northemDesktop; if (!d) return;
+    Promise.all(['script', 'board', 'page'].map(function (k) { return d.docs.list(k).then(function (rows) { return rows.map(function (r) { return [k[0].toUpperCase() + k.slice(1) + ' ' + r[0].slice(0, 8), ago(r[1])]; }); }); }))
+      .then(function (all) { fill('docs', [].concat.apply([], all)); });
+    d.flow.shelf(12).then(function (items) { fill('shelf', items.map(function (i) { return [(i.title || i.text || '').slice(0, 70), i.source.app]; })); });
+  }
+  function retry() { fetch(TARGET, { mode: 'no-cors', cache: 'no-store' }).then(function () { location.replace(TARGET); }, function () {}); }
+  document.getElementById('retry').onclick = retry;
+  setInterval(retry, 5000);
+  window.addEventListener('online', retry);
+  setTimeout(load, 50);
+</script>
+</body>
+</html>

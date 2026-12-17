@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "resources": { "../../.next/standalone/": "next-server/" },
+    "externalBin": ["binaries/node"]
+  }
+}

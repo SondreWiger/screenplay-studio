@@ -2,6 +2,13 @@
 
 ## Unreleased (4.0)
 
+### Desktop apps in Rust
+- New desktop apps for Screenplay Studio, Cinderra and Graphite on Windows, macOS and Linux (`desktop/`, Tauri 2 + Rust), replacing the Electron build over time. A fraction of the download size, native notifications and dock badges, and work that keeps going offline
+- Flow between the three apps: send or drag a scene, character, note or image from one app to another and it lands in that app's own shape, instantly, or when the other app next opens
+- Desktop Pro: `GET /api/desktop/entitlement` signs a 30-day Ed25519 entitlement for Pro accounts. Set `NORTHEM_ENTITLEMENT_KEY` (32-byte seed, base64) and build the apps with the matching public key in `NORTHEM_ENTITLEMENT_PUBLIC_KEY` (hex)
+- Sync fix on every device: inserting next to two lines that got the same position on two offline devices no longer fails
+- The desktop core is open source under AGPL-3.0 with closed Pro tools, a CLA, a contributor programme (lifetime Pro at 25 points) and add-ons (`desktop/OPEN-CORE.md`, `CONTRIBUTING.md`, `ADDONS.md`)
+
 - Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
 ### Broadcast moved to TVOS
 - The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now

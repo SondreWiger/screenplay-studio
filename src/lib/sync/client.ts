@@ -68,13 +68,23 @@ export class ScriptSyncClient {
     return ordered(view.values());
   }
 
+  /**
+   * The key for a spot just after `afterId` in `els`. Two devices that inserted
+   * at the same spot offline can leave equal keys (ties go by id), so the
+   * upper bound is the first key strictly greater: never between equals.
+   */
+  private keyAfter(els: SyncElement[], afterId: string | null) {
+    const i = afterId ? els.findIndex((e) => e.id === afterId) : -1;
+    const lo = i >= 0 ? els[i].sort_key : null;
+    const hi = els.slice(i + 1).find((e) => lo === null || e.sort_key > lo)?.sort_key ?? null;
+    return keyBetween(lo, hi);
+  }
+
   private opId() { return `${this.clientId}:${Date.now().toString(36)}:${(++this.seq).toString(36)}:${this.newId().slice(0, 8)}`; }
 
   /** Insert after `afterId` (null = at the start). Returns the new element id. */
   insert(afterId: string | null, fields: ElementFields, id: string = this.newId()): string {
-    const els = this.elements();
-    const i = afterId ? els.findIndex((e) => e.id === afterId) : -1;
-    const key = keyBetween(i >= 0 ? els[i].sort_key : null, els[i + 1]?.sort_key ?? null);
+    const key = this.keyAfter(this.elements(), afterId);
     this.queue.push({ kind: 'insert', op_id: this.opId(), element_id: id, sort_key: key, fields });
     this.emit();
     return id;
@@ -118,9 +128,7 @@ export class ScriptSyncClient {
 
   /** Move `id` to just after `afterId` (null = to the start). */
   move(id: string, afterId: string | null) {
-    const els = this.elements().filter((e) => e.id !== id);
-    const i = afterId ? els.findIndex((e) => e.id === afterId) : -1;
-    const key = keyBetween(i >= 0 ? els[i].sort_key : null, els[i + 1]?.sort_key ?? null);
+    const key = this.keyAfter(this.elements().filter((e) => e.id !== id), afterId);
     const pendingInsert = this.open('insert', id);
     if (pendingInsert) pendingInsert.sort_key = key;
     else {

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Screenplay Studio",
+  "identifier": "fun.screenplaystudio.desktop",
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null,
+      "capabilities": [
+        "main"
+      ]
+    },
+    "withGlobalTauri": false
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/sps/32x32.png",
+      "icons/sps/128x128.png",
+      "icons/sps/128x128@2x.png",
+      "icons/sps/icon.png"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Screenplay Studio",
+    "copyright": "Northem Development",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "fountain",
+          "fdx",
+          "screenplay"
+        ],
+        "name": "Screenplay",
+        "role": "Editor"
+      }
+    ]
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "screenplaystudio"
+        ]
+      }
+    }
+  }
+}

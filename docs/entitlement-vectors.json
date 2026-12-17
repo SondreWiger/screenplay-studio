@@ -1,0 +1,17 @@
+{
+  "seed_hex": "6e6f727468656d2d73616e64626f782d656e7469746c656d656e742d6b657921",
+  "entitlement": {
+    "v": 1,
+    "kid": "sandbox-1",
+    "sub": "00000000-0000-4000-8000-000000000042",
+    "products": [
+      "sps",
+      "cinderra",
+      "castingcall"
+    ],
+    "iat": 1797465600,
+    "exp": 4102444800,
+    "lifetime": false
+  },
+  "token": "NE1.eyJ2IjoxLCJraWQiOiJzYW5kYm94LTEiLCJzdWIiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNDIiLCJwcm9kdWN0cyI6WyJzcHMiLCJjaW5kZXJyYSIsImNhc3RpbmdjYWxsIl0sImlhdCI6MTc5NzQ2NTYwMCwiZXhwIjo0MTAyNDQ0ODAwLCJsaWZldGltZSI6ZmFsc2V9.J7Hfg5_ppzYL5b4fD1_TmicqkWRUPh17ZZEf6j60empIIk45_cLYaaXpjYtZBFeLEbATEM1H7qwY5V2BiMVICQ"
+}

@@ -1,0 +1,11 @@
+[package]
+name = "northem-addons"
+description = "Add-on manifests and permissions for the Northem desktop apps"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

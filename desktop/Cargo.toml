@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = ["crates/sync", "crates/licence", "crates/flow", "crates/store", "crates/addons", "shell"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+authors = ["Northem Development"]
+repository = "https://github.com/SondreWiger/screenplay-studio"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+rusqlite = { version = "0.37", features = ["bundled"] }
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+northem-sync = { path = "crates/sync" }
+northem-store = { path = "crates/store" }
+northem-flow = { path = "crates/flow" }
+northem-licence = { path = "crates/licence" }
+northem-addons = { path = "crates/addons" }
+
+[profile.release]
+# Small, fast binaries: the whole point of leaving Electron.
+lto = true
+codegen-units = 1
+opt-level = 3
+strip = true
+panic = "abort"

@@ -1,0 +1,15 @@
+[package]
+name = "northem-store"
+description = "Local store for the Northem desktop apps: offline page cache, settings, sync snapshots"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

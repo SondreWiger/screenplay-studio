@@ -1,0 +1,16 @@
+[package]
+name = "northem-licence"
+description = "Northem Pro entitlements for the desktop apps: server-signed Ed25519 tokens checked offline"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+base64.workspace = true
+ed25519-dalek.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rand = "0.8"

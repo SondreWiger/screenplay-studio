@@ -1,0 +1,35 @@
+{
+  "productName": "Graphite",
+  "identifier": "fun.cinderra.graphite.desktop",
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/graphite/32x32.png",
+      "icons/graphite/128x128.png",
+      "icons/graphite/128x128@2x.png",
+      "icons/graphite/icon.png"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Graphite",
+    "copyright": "Northem Development",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "graphite"
+        ]
+      }
+    }
+  }
+}

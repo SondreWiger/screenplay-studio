@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-flow-convert"
+description = "Enables the flow_convert command without any pre-configured scope."
+commands.allow = ["flow_convert"]
+
+[[permission]]
+identifier = "deny-flow-convert"
+description = "Denies the flow_convert command without any pre-configured scope."
+commands.deny = ["flow_convert"]

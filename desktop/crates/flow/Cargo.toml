@@ -1,0 +1,18 @@
+[package]
+name = "northem-flow"
+description = "Northem Flow: move scenes, characters, cards, notes and images between Screenplay Studio, Cinderra and Graphite on one machine, instantly"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+interprocess = "2.2"
+dirs = "6"
+
+[dev-dependencies]
+tempfile = "3"

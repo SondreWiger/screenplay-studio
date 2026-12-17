@@ -1,0 +1,30 @@
+[package]
+name = "northem-desktop"
+description = "The desktop shell for Screenplay Studio, Cinderra and Graphite"
+version.workspace = true
+edition.workspace = true
+license = "AGPL-3.0-only"
+default-run = "northem-desktop"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+tauri-plugin-deep-link = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-notification = "2"
+serde.workspace = true
+serde_json.workspace = true
+northem-sync.workspace = true
+northem-store.workspace = true
+northem-flow.workspace = true
+northem-licence.workspace = true
+northem-addons.workspace = true
+
+[features]
+# Contributor builds: trust sandbox Pro tokens (see sandbox/README.md). Never on in releases.
+sandbox = []
+# Official builds link the closed Pro crate here. The public build has none.
+pro = []

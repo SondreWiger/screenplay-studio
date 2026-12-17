@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-flow-get"
+description = "Enables the flow_get command without any pre-configured scope."
+commands.allow = ["flow_get"]
+
+[[permission]]
+identifier = "deny-flow-get"
+description = "Denies the flow_get command without any pre-configured scope."
+commands.deny = ["flow_get"]

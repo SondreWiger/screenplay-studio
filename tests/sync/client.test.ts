@@ -143,4 +143,20 @@ describe('ScriptSyncClient', () => {
     expect(a.elements()).toEqual([]);
     expect(a.conflicts).toEqual([]);
   });
+
+  it('inserts after two lines that got the same key on two offline devices', async () => {
+    const srv = memoryServer();
+    const a = new ScriptSyncClient('mac', srv.transport(() => true), ids);
+    const b = new ScriptSyncClient('linux', srv.transport(() => true), ids);
+    a.insert(null, { element_type: 'action', content: 'From the Mac.' });
+    b.insert(null, { element_type: 'action', content: 'From Linux.' });
+    await a.sync();
+    await b.sync();
+    await a.sync();
+    const els = a.elements();
+    expect(els[0].sort_key).toBe(els[1].sort_key);
+    expect(() => a.insert(els[0].id, { element_type: 'action', content: 'Between ties.' })).not.toThrow();
+    await a.sync();
+    expect(ordered(srv.state.elements.values()).map((e) => e.content)).toContain('Between ties.');
+  });
 });

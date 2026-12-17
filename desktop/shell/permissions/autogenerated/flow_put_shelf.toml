@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-flow-put-shelf"
+description = "Enables the flow_put_shelf command without any pre-configured scope."
+commands.allow = ["flow_put_shelf"]
+
+[[permission]]
+identifier = "deny-flow-put-shelf"
+description = "Denies the flow_put_shelf command without any pre-configured scope."
+commands.deny = ["flow_put_shelf"]

@@ -1,0 +1,35 @@
+{
+  "productName": "Cinderra",
+  "identifier": "fun.cinderra.desktop",
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/cinderra/32x32.png",
+      "icons/cinderra/128x128.png",
+      "icons/cinderra/128x128@2x.png",
+      "icons/cinderra/icon.png"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Cinderra",
+    "copyright": "Northem Development",
+    "licenseFile": "../LICENSE",
+    "linux": {
+      "deb": {
+        "depends": []
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "cinderra"
+        ]
+      }
+    }
+  }
+}

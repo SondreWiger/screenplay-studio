@@ -1,0 +1,12 @@
+{
+  "name": "Northem Desktop sandbox",
+  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/desktop-lite:1": {}
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev libayatana-appindicator3-dev && npm ci --ignore-scripts && cd desktop && cargo fetch",
+  "forwardPorts": [3000, 6080],
+  "portsAttributes": { "6080": { "label": "Desktop (noVNC)" } },
+  "customizations": { "vscode": { "extensions": ["rust-lang.rust-analyzer", "tauri-apps.tauri-vscode"] } }
+}
