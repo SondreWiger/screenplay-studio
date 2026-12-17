@@ -1,4 +1,5 @@
 {
+  "mainBinaryName": "graphite",
   "productName": "Graphite",
   "identifier": "fun.cinderra.graphite.desktop",
   "bundle": {

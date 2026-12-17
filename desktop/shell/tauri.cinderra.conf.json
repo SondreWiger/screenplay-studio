@@ -1,4 +1,5 @@
 {
+  "mainBinaryName": "cinderra",
   "productName": "Cinderra",
   "identifier": "fun.cinderra.desktop",
   "bundle": {

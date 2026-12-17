@@ -1,5 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "mainBinaryName": "screenplay-studio",
   "productName": "Screenplay Studio",
   "identifier": "fun.screenplaystudio.desktop",
   "app": {
