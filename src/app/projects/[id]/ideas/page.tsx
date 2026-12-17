@@ -10,6 +10,10 @@ import { useConfirmDialog } from '@/hooks/useConfirmDialog';
 import type { Idea, IdeaStatus, IdeaCategory } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
 import { StatGrid, dailySpark, tally, windowCounts } from '@/components/kit';
+import { ImageDropzone } from '@/components/ideas/ImageDropzone';
+import {
+  dragHasFiles, imageFilesFrom, imageUrlFrom, removeProjectImage, titleFromFileName, uploadProjectImage,
+} from '@/lib/image-import';
 
 interface SceneHead {
   id: string;
@@ -83,8 +87,10 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
   const [characters, setCharacters] = useState<Char[]>([]);
   const [openMenuIdeaId, setOpenMenuIdeaId] = useState<string | null>(null);
   const [imageInputIdeaId, setImageInputIdeaId] = useState<string | null>(null);
-  const [imageUrlDraft, setImageUrlDraft] = useState('');
+  const [importing, setImporting] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
+  const modalOpen = useRef(false);
+  modalOpen.current = showEditor || showDetail;
 
   useEffect(() => { fetchIdeas(); fetchScenes(); fetchCharacters(); }, [params.id]);
 
@@ -92,6 +98,7 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
     const handler = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setOpenMenuIdeaId(null);
+        setImageInputIdeaId(null);
       }
     };
     document.addEventListener('mousedown', handler);
@@ -186,15 +193,64 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
     setOpenMenuIdeaId(null);
   };
 
-  const saveImageUrl = async (idea: IdeaWithLinks) => {
+  const setIdeaImage = async (idea: IdeaWithLinks, url: string | null) => {
     if (!canEdit) return;
-    const url = imageUrlDraft.trim() || null;
     const supabase = createClient();
-    await supabase.from('ideas').update({ image_url: url } as any).eq('id', idea.id);
+    const { error } = await supabase.from('ideas').update({ image_url: url } as any).eq('id', idea.id);
+    if (error) return void toast.error(error.message);
+    if (idea.image_url && idea.image_url !== url) void removeProjectImage(idea.image_url);
     updateIdeaLocal(idea.id, { image_url: url });
-    setImageInputIdeaId(null);
-    setImageUrlDraft('');
+    setDetailIdea((d) => (d && d.id === idea.id ? { ...d, image_url: url } : d));
   };
+
+  const importImageToIdea = async (idea: IdeaWithLinks, file: File) => {
+    setImporting((n) => n + 1);
+    try { await setIdeaImage(idea, await uploadProjectImage(params.id, file)); }
+    catch (err) { toast.error(err instanceof Error ? err.message : 'Couldn’t add the picture'); }
+    finally { setImporting((n) => n - 1); }
+  };
+
+  /** Every dropped or pasted picture becomes its own idea, so a mood dump is one gesture. */
+  const createIdeasFromImages = async (sources: (File | string)[], status: IdeaStatus = 'spark') => {
+    if (!canEdit || !user || sources.length === 0) return;
+    setImporting((n) => n + sources.length);
+    const supabase = createClient();
+    let made = 0;
+    for (const src of sources.slice(0, 20)) {
+      try {
+        const image_url = typeof src === 'string' ? src : await uploadProjectImage(params.id, src);
+        const title = typeof src === 'string' ? 'Image' : titleFromFileName(src.name);
+        const { error } = await supabase.from('ideas').insert({
+          project_id: params.id, created_by: user.id, title, status, category: 'visual', priority: 3, image_url,
+        } as any);
+        if (error) throw new Error(error.message);
+        made++;
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Couldn’t add the picture');
+      } finally {
+        setImporting((n) => n - 1);
+      }
+    }
+    if (sources.length > 20) toast.error('Only the first 20 pictures were added.');
+    if (made) { toast.success(made === 1 ? 'Picture added as an idea' : `${made} pictures added as ideas`); fetchIdeas(); }
+  };
+
+  // Paste a picture anywhere on the board (outside text fields) to capture it as an idea.
+  useEffect(() => {
+    if (!canEdit) return;
+    const onPaste = (e: ClipboardEvent) => {
+      if (modalOpen.current) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.closest('input, textarea, [contenteditable="true"]'))) return;
+      const files = imageFilesFrom(e.clipboardData);
+      if (files.length === 0) return;
+      e.preventDefault();
+      void createIdeasFromImages(files);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canEdit, user?.id, params.id]);
 
   const filtered = ideas.filter((i) => {
     if (filterCategory !== 'all' && i.category !== filterCategory) return false;
@@ -222,7 +278,16 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <PageTitle>Ideas Board</PageTitle>
-          <p className="text-sm text-surface-400 mt-1">{ideas.length} ideas captured</p>
+          <p className="text-sm text-surface-400 mt-1">
+            {ideas.length} ideas captured
+            {canEdit && <span className="hidden sm:inline text-surface-500"> · Drop or paste pictures onto the board to turn them into ideas</span>}
+          </p>
+          {importing > 0 && (
+            <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-brand-400">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-brand-500" />
+              Adding {importing === 1 ? 'picture' : `${importing} pictures`}…
+            </p>
+          )}
         </div>
         {canEdit && <Button onClick={() => { setSelectedIdea(null); setShowEditor(true); }}>
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -277,10 +342,22 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
               )}
               onDragOver={(e) => { e.preventDefault(); setDragOverCol(col.value); }}
               onDragLeave={() => setDragOverCol(null)}
-              onDrop={(e) => { e.preventDefault(); handleDrop(col.value); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverCol(null);
+                if (!draggedId && canEdit) {
+                  const files = imageFilesFrom(e.dataTransfer);
+                  const url = files.length ? null : imageUrlFrom(e.dataTransfer);
+                  if (files.length || url) return void createIdeasFromImages(files.length ? files : [url!], col.value);
+                }
+                handleDrop(col.value);
+              }}
             >
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-surface-300">{col.label}</h3>
+                <h3 className="text-sm font-semibold text-surface-300">
+                  {col.label}
+                  {dragOverCol === col.value && !draggedId && canEdit && <span className="ml-2 text-[11px] font-normal text-brand-400">Drop pictures to add ideas</span>}
+                </h3>
                 <span className="text-xs text-surface-500 bg-surface-800 px-2 py-0.5 rounded-full">{colIdeas.length}</span>
               </div>
               <div className="space-y-2">
@@ -294,17 +371,17 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
                     draggedId={draggedId}
                     openMenuIdeaId={openMenuIdeaId}
                     imageInputIdeaId={imageInputIdeaId}
-                    imageUrlDraft={imageUrlDraft}
+                    projectId={params.id}
                     menuRef={menuRef}
                     onDragStart={() => setDraggedId(idea.id)}
                     onDragEnd={() => { setDraggedId(null); setDragOverCol(null); }}
                     onClick={(e) => openDetail(idea, e)}
                     onToggleScene={(sid) => toggleLinkScene(idea, sid)}
                     onToggleCharacter={(cid) => toggleLinkCharacter(idea, cid)}
-                    onOpenImageInput={() => { setImageInputIdeaId(idea.id); setImageUrlDraft(idea.image_url || ''); }}
-                    onCloseImageInput={() => { setImageInputIdeaId(null); setImageUrlDraft(''); }}
-                    onSaveImage={() => saveImageUrl(idea)}
-                    onImageUrlDraftChange={setImageUrlDraft}
+                    onOpenImageInput={() => setImageInputIdeaId(imageInputIdeaId === idea.id ? null : idea.id)}
+                    onCloseImageInput={() => setImageInputIdeaId(null)}
+                    onSetImage={(url) => { setIdeaImage(idea, url); setImageInputIdeaId(null); }}
+                    onDropImage={(file) => importImageToIdea(idea, file)}
                     onOpenMenu={() => setOpenMenuIdeaId(openMenuIdeaId === idea.id ? null : idea.id)}
                   />
                 ))}
@@ -336,9 +413,9 @@ export default function IdeasPage({ params }: { params: { id: string } }) {
 
 function IdeaCard({
   idea, canEdit, scenes, characters, draggedId, openMenuIdeaId, imageInputIdeaId,
-  imageUrlDraft, menuRef,
+  projectId, menuRef,
   onDragStart, onDragEnd, onClick, onToggleScene, onToggleCharacter,
-  onOpenImageInput, onCloseImageInput, onSaveImage, onImageUrlDraftChange, onOpenMenu,
+  onOpenImageInput, onCloseImageInput, onSetImage, onDropImage, onOpenMenu,
 }: {
   idea: IdeaWithLinks;
   canEdit: boolean;
@@ -347,7 +424,7 @@ function IdeaCard({
   draggedId: string | null;
   openMenuIdeaId: string | null;
   imageInputIdeaId: string | null;
-  imageUrlDraft: string;
+  projectId: string;
   menuRef: React.RefObject<HTMLDivElement>;
   onDragStart: () => void;
   onDragEnd: () => void;
@@ -356,13 +433,14 @@ function IdeaCard({
   onToggleCharacter: (charId: string) => void;
   onOpenImageInput: () => void;
   onCloseImageInput: () => void;
-  onSaveImage: () => void;
-  onImageUrlDraftChange: (v: string) => void;
+  onSetImage: (url: string | null) => void;
+  onDropImage: (file: File) => void;
   onOpenMenu: () => void;
 }) {
   const linkedScenes = scenes.filter((s) => idea.linked_scene_ids?.includes(s.id));
   const linkedChars = characters.filter((c) => idea.linked_character_ids?.includes(c.id));
   const showMenu = openMenuIdeaId === idea.id;
+  const [fileOver, setFileOver] = useState(false);
 
   return (
     <div
@@ -370,13 +448,25 @@ function IdeaCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
+      // A picture dropped on a card becomes that idea's picture; elsewhere in the column it makes a new idea.
+      onDragOver={(e) => { if (canEdit && !draggedId && dragHasFiles(e)) { e.preventDefault(); e.stopPropagation(); setFileOver(true); } }}
+      onDragLeave={() => setFileOver(false)}
+      onDrop={(e) => {
+        if (!canEdit || draggedId) return;
+        const [file] = imageFilesFrom(e.dataTransfer);
+        if (!file) return;
+        e.preventDefault(); e.stopPropagation(); setFileOver(false);
+        onDropImage(file);
+      }}
       className={cn(
         'bg-surface-900 rounded-lg p-3 cursor-grab active:cursor-grabbing border border-surface-800 hover:border-surface-700 transition-colors',
-        draggedId === idea.id ? 'opacity-50' : ''
+        draggedId === idea.id ? 'opacity-50' : '',
+        fileOver ? 'border-brand-500/70 ring-2 ring-brand-500/30' : '',
       )}
     >
       {idea.image_url && (
-        <img src={idea.image_url} alt="" className="w-full h-20 object-cover rounded mb-2" />
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={idea.image_url} alt="" loading="lazy" draggable={false} className="w-full h-28 object-cover rounded mb-2" />
       )}
 
       <h4 className="text-sm font-medium text-white mb-1 line-clamp-2">{idea.title}</h4>
@@ -479,25 +569,17 @@ function IdeaCard({
             <button
               onClick={(e) => { e.stopPropagation(); onOpenImageInput(); }}
               className="text-[11px] px-1.5 py-1 rounded text-surface-500 hover:text-blue-400 hover:bg-blue-500/10 transition-colors"
-              title="Add Image"
+              title={idea.image_url ? 'Change picture' : 'Add picture'}
             >
               <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
             </button>
             {imageInputIdeaId === idea.id && (
-              <div ref={menuRef} className="absolute left-0 top-full mt-1 z-50 w-56 rounded-lg border border-surface-700 bg-surface-900 shadow-xl p-2" onClick={(e) => e.stopPropagation()}>
-                <p className="text-[11px] font-medium text-surface-500 uppercase mb-1.5">Image URL</p>
-                <input
-                  value={imageUrlDraft}
-                  onChange={(e) => onImageUrlDraftChange(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded border border-surface-700 bg-surface-800 px-2 py-1.5 text-xs text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500/50"
-                  autoFocus
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onSaveImage(); } if (e.key === 'Escape') onCloseImageInput(); }}
-                />
-                <div className="flex gap-1 mt-1.5">
-                  <Button size="sm" variant="secondary" onClick={onCloseImageInput} className="flex-1">Cancel</Button>
-                  <Button size="sm" onClick={onSaveImage} className="flex-1">Save</Button>
+              <div ref={menuRef} className="absolute left-0 top-full mt-1 z-50 w-60 rounded-lg border border-surface-700 bg-surface-900 shadow-xl p-2" onClick={(e) => e.stopPropagation()}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <p className="text-[11px] font-medium text-surface-500 uppercase">Picture</p>
+                  <button onClick={onCloseImageInput} className="text-surface-500 hover:text-white text-xs" aria-label="Close">×</button>
                 </div>
+                <ImageDropzone projectId={projectId} value={idea.image_url} onChange={onSetImage} compact autoFocus />
               </div>
             )}
           </div>
@@ -619,6 +701,21 @@ function IdeaEditor({ isOpen, onClose, idea, projectId, userId, onSaved, onDelet
   const [form, setForm] = useState<any>({});
   const [loading, setLoading] = useState(false);
   const [tagInput, setTagInput] = useState('');
+  const [pasteBusy, setPasteBusy] = useState(false);
+
+  // Paste a picture anywhere in the dialog, even while typing in a field.
+  const onPasteImage = async (e: React.ClipboardEvent) => {
+    const [file] = imageFilesFrom(e.clipboardData);
+    if (!file || !canEdit) return;
+    e.preventDefault();
+    setPasteBusy(true);
+    try {
+      const url = await uploadProjectImage(projectId, file);
+      setForm((f: any) => ({ ...f, image_url: url }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Couldn’t add the picture');
+    } finally { setPasteBusy(false); }
+  };
 
   useEffect(() => {
     setForm(idea ? { ...idea } : {
@@ -657,9 +754,16 @@ function IdeaEditor({ isOpen, onClose, idea, projectId, userId, onSaved, onDelet
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={idea ? `Edit: ${idea.title}` : 'Capture New Idea'} size="md">
-      <div className="space-y-4">
+      <div className="space-y-4" onPaste={onPasteImage}>
         <Input label="Title" value={form.title || ''} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="What's the idea?" />
         <Textarea label="Details" value={form.description || ''} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} placeholder="Describe the idea in detail..." />
+        <div>
+          <label className="block text-sm font-medium text-surface-300 mb-1.5">
+            Picture <span className="font-normal text-surface-500">(optional)</span>
+            {pasteBusy && <span className="ml-2 text-xs font-normal text-brand-400">Adding pasted picture…</span>}
+          </label>
+          <ImageDropzone projectId={projectId} value={form.image_url || null} onChange={(url) => setForm((f: any) => ({ ...f, image_url: url }))} />
+        </div>
         <div className="grid grid-cols-3 gap-4">
           <div>
             <label className="block text-sm font-medium text-surface-300 mb-1.5">Category</label>
