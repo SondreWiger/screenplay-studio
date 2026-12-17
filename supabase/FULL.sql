@@ -2881,7 +2881,9 @@ CREATE OR REPLACE FUNCTION handle_new_company()
 RETURNS TRIGGER AS $$
 BEGIN
   INSERT INTO company_members (company_id, user_id, role, job_title)
-  VALUES (NEW.id, NEW.owner_id, 'owner', 'Company Owner');
+  VALUES (NEW.id, NEW.owner_id, 'owner', 'Company Owner')
+  ON CONFLICT (company_id, user_id)
+  DO UPDATE SET job_title = COALESCE(company_members.job_title, EXCLUDED.job_title);
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

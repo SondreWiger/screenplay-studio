@@ -1071,7 +1071,9 @@ export default function UserSettingsPage() {
 
     if (error) {
       console.error('Company creation error:', error.message, error.details, error.hint, error.code);
-      toast.error(`Failed to create company: ${error.message}`);
+      toast.error(error.code === '23505' && /slug/.test(error.message)
+        ? 'That company URL is already taken. Try another one.'
+        : `Failed to create company: ${error.message}`);
       setCreatingCompany(false);
       return;
     }
