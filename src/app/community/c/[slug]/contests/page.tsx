@@ -7,6 +7,7 @@ import { useSubCommunity } from '@/lib/SubCommunityContext';
 import { Avatar, Button, Input, Modal, LoadingSpinner } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { SubCommunityContest, SubCommunityContestEntry } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 type ExtEntry = SubCommunityContestEntry & {
   user: { id: string; full_name: string | null; avatar_url: string | null } | null;
@@ -164,7 +165,7 @@ export default function ContestsPage() {
   };
 
   const deleteContest = async (id: string) => {
-    if (!confirm('Delete this contest and all entries?')) return;
+    if (!(await askConfirm('Delete this contest and all entries?'))) return;
     await createClient().from('sub_community_contests').delete().eq('id', id);
     load();
   };

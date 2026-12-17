@@ -7,6 +7,7 @@ import { Button, Modal, Input, toast } from '@/components/ui';
 import { cn, timeAgo } from '@/lib/utils';
 import type { ScriptNotesRound, ScriptNote, NoteCategory, NoteStatus, NotesRoundStatus } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 const CATEGORY_LABELS: Record<NoteCategory, string> = {
   story: 'Story',
@@ -147,7 +148,7 @@ export default function NotesRoundsPage({ params }: { params: { id: string } }) 
   };
 
   const handleDeleteRound = async (round: ScriptNotesRound) => {
-    if (!confirm(`Delete "${round.title}" and all its notes? This cannot be undone.`)) return;
+    if (!(await askConfirm(`Delete "${round.title}" and all its notes? This cannot be undone.`))) return;
     const supabase = createClient();
     await supabase.from('script_notes_rounds').delete().eq('id', round.id);
     setRounds(prev => prev.filter(r => r.id !== round.id));

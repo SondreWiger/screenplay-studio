@@ -9,6 +9,7 @@ import { useProFeatures } from '@/hooks/useProFeatures';
 import { Button, Card, Badge, Input, LoadingPage, toast, ToastContainer } from '@/components/ui';
 import { AppHeader } from '@/components/AppHeader';
 import { PRO_PRICING, type TeamLicense, type Company } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 // Team Licensing — Corporate bulk seat purchase
 
@@ -138,7 +139,7 @@ export default function TeamLicensingPage() {
   };
 
   const handleRevoke = async (licenseId: string) => {
-    if (!confirm('Revoke this license? The user will lose Pro access at the end of their current period.')) return;
+    if (!(await askConfirm('Revoke this license? The user will lose Pro access at the end of their current period.'))) return;
     const supabase = createClient();
     await supabase.from('team_licenses').update({ status: 'revoked' }).eq('id', licenseId);
     await fetchData();

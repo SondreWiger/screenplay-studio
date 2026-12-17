@@ -16,6 +16,7 @@ import {
   NOVEL_KIND_LABELS, NOVEL_STATUS_CONFIG,
   type NovelChapter, type NovelChapterStatus, type NovelItemKind, type NovelSnapshot, type NovelTense,
 } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 // ── Display preferences (per browser) ───────────────────────────────────────
 
@@ -262,7 +263,7 @@ export default function ManuscriptPage() {
     const sections = importManuscript(raw);
     const words = sections.reduce((n, s) => n + countWords(s.content), 0);
     if (!sections.length || !words) { toast('No text found in that file', 'error'); return; }
-    if (!confirm(`Add ${sections.length} ${sections.length === 1 ? 'section' : 'sections'} (${words.toLocaleString()} words) from ${file.name} to the end of the binder?`)) return;
+    if (!(await askConfirm(`Add ${sections.length} ${sections.length === 1 ? 'section' : 'sections'} (${words.toLocaleString()} words) from ${file.name} to the end of the binder?`))) return;
     await saveNow();
     const base = items.length;
     const { data, error } = await createClient().from('novel_chapters').insert(sections.map((sec, i) => ({
@@ -281,7 +282,7 @@ export default function ManuscriptPage() {
     const item = items.find((c) => c.id === id);
     if (!item) return;
     const what = item.title || NOVEL_KIND_LABELS[item.kind].toLowerCase();
-    if (!confirm(`Delete "${what}"${item.word_count ? ` and its ${item.word_count.toLocaleString()} words` : ''}? Its snapshots are deleted too. This can't be undone.`)) return;
+    if (!(await askConfirm(`Delete "${what}"${item.word_count ? ` and its ${item.word_count.toLocaleString()} words` : ''}? Its snapshots are deleted too. This can't be undone.`))) return;
     dirty.current = false;
     const { error } = await createClient().from('novel_chapters').delete().eq('id', id);
     if (error) { toast('Could not delete', 'error'); return; }
@@ -338,7 +339,7 @@ export default function ManuscriptPage() {
 
   const restoreSnapshot = async (snap: NovelSnapshot) => {
     if (!editorRef.current || !active) return;
-    if (!confirm('Replace this chapter with the snapshot? The current text is saved as a snapshot first.')) return;
+    if (!(await askConfirm('Replace this chapter with the snapshot? The current text is saved as a snapshot first.'))) return;
     await takeSnapshot('Before restore');
     editorRef.current.innerHTML = sanitizeProse(snap.content);
     setLiveWords(countWords(snap.content));
@@ -349,7 +350,7 @@ export default function ManuscriptPage() {
   };
 
   const deleteSnapshot = async (id: string) => {
-    if (!confirm('Delete this snapshot?')) return;
+    if (!(await askConfirm('Delete this snapshot?'))) return;
     await createClient().from('novel_snapshots').delete().eq('id', id);
     setSnapshots((s) => s.filter((x) => x.id !== id));
   };

@@ -28,6 +28,7 @@ import { OrgAnnouncements } from '@/components/org/OrgAnnouncements';
 import { OrgEducation } from '@/components/org/OrgEducation';
 import { CompanyOverview, type CompanySection } from '@/components/org/CompanyOverview';
 import { CinderraBoards } from '@/components/cinderra/CinderraBoards';
+import { askConfirm } from '@/lib/confirm';
 
 type CompanyTab = CompanySection;
 
@@ -402,7 +403,7 @@ export default function CompanyDashboard() {
   };
 
   const deleteBlogPost = async (postId: string) => {
-    if (!confirm('Delete this blog post?')) return;
+    if (!(await askConfirm('Delete this blog post?'))) return;
     await supabase.from('company_blog_posts').delete().eq('id', postId);
     loadCompany();
   };

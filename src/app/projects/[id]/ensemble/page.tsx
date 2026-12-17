@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { STAGE_ENSEMBLE_GROUPS } from '@/lib/types';
 import type { StageEnsembleMember, StageEnsembleGroup } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 const GROUPS = STAGE_ENSEMBLE_GROUPS;
 
@@ -122,7 +123,7 @@ export default function EnsemblePage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Remove this ensemble member?')) return;
+    if (!(await askConfirm('Remove this ensemble member?'))) return;
     const supabase = createClient();
     await supabase.from('stage_ensemble_members').delete().eq('id', id);
     fetchMembers();

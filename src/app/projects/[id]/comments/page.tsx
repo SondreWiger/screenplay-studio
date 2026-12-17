@@ -12,6 +12,7 @@ import type { Comment, Profile, CommentType, ScriptElement } from '@/lib/types';
 import logger from '@/lib/logger';
 import { ELEMENT_LABELS } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 // Recursive comment component for infinite nesting
 function CommentThread({ comment, allComments, depth, canEdit, userId, projectId, onReply, onResolve, onDelete }: {
@@ -276,7 +277,7 @@ export default function CommentsPage({ params }: { params: { id: string } }) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this comment?')) return;
+    if (!(await askConfirm('Delete this comment?'))) return;
     const supabase = createClient();
     await supabase.from('comments').delete().eq('id', id);
     await fetchComments();

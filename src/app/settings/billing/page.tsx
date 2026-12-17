@@ -11,6 +11,7 @@ import { Button, Card, Badge, LoadingPage, Progress } from '@/components/ui';
 import { useFeatureAccess } from '@/components/FeatureGate';
 import { BundleCodes } from '@/components/BundleCodes';
 import type { TeamLicense } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 // Settings / Billing — Subscription management
 
@@ -47,7 +48,7 @@ export default function BillingPage() {
 
   const handleCancel = async () => {
     if (!subscription) return;
-    if (!confirm('Are you sure you want to cancel your Pro subscription? It will remain active until the end of your billing period.')) return;
+    if (!(await askConfirm('Are you sure you want to cancel your Pro subscription? It will remain active until the end of your billing period.'))) return;
     setCancelling(true);
     const supabase = createClient();
     await supabase.from('subscriptions').update({

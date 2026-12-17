@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { StageProductionTeamMember, StageProductionDepartment } from '@/lib/types';
 import { STAGE_DEPARTMENTS } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 const DEPT_COLORS: Record<StageProductionDepartment, string> = {
   'Direction':          'text-brand-500 bg-brand-500/10 border-brand-500/20',
@@ -101,7 +102,7 @@ export default function ProductionTeamPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Remove this team member?')) return;
+    if (!(await askConfirm('Remove this team member?'))) return;
     const supabase = createClient();
     await supabase.from('stage_production_team').delete().eq('id', id);
     fetchMembers();

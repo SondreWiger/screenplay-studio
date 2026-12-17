@@ -8,6 +8,7 @@ import { useTranslation } from '@/components/TranslationProvider';
 import { formatDate, timeAgo, getChallengePhase, getPhaseLabel, timeUntil } from '@/lib/utils';
 import type { CommunityPost, CommunityCategory, CommunityChallenge, SubCommunity } from '@/lib/types';
 import { CommunityTitle } from '@/components/community/CommunityTitle';
+import { askConfirm } from '@/lib/confirm';
 
 export default function CommunityPage() {
   const { user } = useAuth();
@@ -115,7 +116,7 @@ export default function CommunityPage() {
   const handleDeletePost = async (e: React.MouseEvent, postId: string) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm(t('community.delete_post'))) return;
+    if (!(await askConfirm(t('community.delete_post')))) return;
     const supabase = createClient();
     const { error } = await supabase.from('community_posts').delete().eq('id', postId);
     if (!error) setPosts((prev) => prev.filter((p) => p.id !== postId));

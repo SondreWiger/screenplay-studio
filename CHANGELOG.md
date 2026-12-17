@@ -2,6 +2,12 @@
 
 ## Unreleased (4.0)
 
+### Faster sign-in, smoother questions
+- Opening Screenplay Studio from the Northem portal syncs your company and signs you in side by side, instead of one after the other
+- Pages check your session token locally against the project's signing keys instead of asking Supabase Auth on every page load (needs the new JWT signing keys in Supabase; on the legacy secret it behaves as before)
+- Your profile loads alongside the session check when the app opens, one round trip less before the dashboard shows
+- "Are you sure?" questions (deleting, removing, restoring, replacing) use the studio's own dialog instead of the browser's grey popup, with a red button that says what it does
+
 - Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
 - Public trust page at `/trust`: the five promises of 4.0 and where each stands, the bar 4.0 must clear before it ships, and plain facts about your work (yours, never used for AI training, never sold, export any time). Linked from the footer and the roadmap, plus `/.well-known/security.txt`
 - Northem Development links now go to dev.northem.group

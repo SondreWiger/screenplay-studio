@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Button, Card, Input, Textarea, Modal, toast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { OrgResource } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 interface Props {
   companyId: string;
@@ -67,7 +68,7 @@ export function OrgResources({ companyId, userId, canManage }: Props) {
   };
 
   const deleteResource = async (id: string) => {
-    if (!confirm('Delete this resource?')) return;
+    if (!(await askConfirm('Delete this resource?'))) return;
     const { error } = await supabase.from('org_resources').delete().eq('id', id);
     if (error) toast.error(`Couldn't delete it: ${error.message}`);
     load();

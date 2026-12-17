@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Button, Card, Input, Textarea, Modal, toast } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import type { OrgCalendarEvent } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 interface Props {
   companyId: string;
@@ -73,7 +74,7 @@ export function OrgCalendar({ companyId, userId, canManage }: Props) {
   };
 
   const cancelEvent = async (id: string) => {
-    if (!confirm('Cancel this event for everyone?')) return;
+    if (!(await askConfirm('Cancel this event for everyone?'))) return;
     const { error } = await supabase.from('org_calendar_events').update({ is_cancelled: true }).eq('id', id);
     if (error) toast.error(`Couldn't cancel it: ${error.message}`);
     load();

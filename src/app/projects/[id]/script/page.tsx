@@ -131,6 +131,7 @@ interface CollabCursor {
 import type { ScriptElement, ScriptElementType, Script, ScriptDraft, Comment, CommentType, Profile, UserPresence, TitlePageData } from '@/lib/types';
 import { ELEMENT_LABELS, REVISION_COLOR_HEX } from '@/lib/types';
 import { useTranslation } from '@/components/TranslationProvider';
+import { askConfirm } from '@/lib/confirm';
 
 // Constants
 
@@ -790,7 +791,7 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
   };
 
   const handleDeleteComment = async (id: string) => {
-    if (!confirm('Delete this comment?')) return;
+    if (!(await askConfirm('Delete this comment?'))) return;
     const supabase = createClient();
     await supabase.from('comments').delete().eq('id', id);
     fetchScriptComments();
@@ -923,7 +924,7 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
   };
 
   const handleRestoreDraft = async (draftId: string, draftName: string) => {
-    if (!confirm(`Restore "${draftName}"? Current state will be auto-saved first.`)) return;
+    if (!(await askConfirm(`Restore "${draftName}"? Current state will be auto-saved first.`))) return;
     setRestoringDraft(true);
     const supabase = createClient();
     await supabase.rpc('restore_script_draft', { p_draft_id: draftId });
@@ -1573,7 +1574,7 @@ ${pageHTML}
 
         // Confirm import
         const count = importedElements.length;
-        if (!confirm(`Import ${count} elements from ${file.name}? This will replace the current script content.`)) return;
+        if (!(await askConfirm(`Import ${count} elements from ${file.name}? This will replace the current script content.`))) return;
 
         const supabase = createClient();
 

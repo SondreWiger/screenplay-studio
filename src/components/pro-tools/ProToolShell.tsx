@@ -14,6 +14,7 @@ import {
   relatedTools, toCSV, REF_SOURCE_LABEL,
   type ProToolField, type ProToolRecord, type ProTool, type RefResolver,
 } from '@/lib/pro-tools';
+import { askConfirm } from '@/lib/confirm';
 
 // The shared UI for every Pro tool. The tool definition supplies the
 // columns, the form fields, the status set and the summary stats — this
@@ -195,7 +196,7 @@ export function ProToolShell({ tool, projectId }: { tool: ProTool; projectId: st
   };
 
   const handleDelete = async (record: ProToolRecord) => {
-    if (!confirm(`Delete “${record.title}”?`)) return;
+    if (!(await askConfirm(`Delete “${record.title}”?`))) return;
     await remove(record.id);
     toast.success('Deleted');
   };

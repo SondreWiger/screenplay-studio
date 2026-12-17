@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { fetchChapters } from '@/hooks/useNovel';
 import { numberBinder } from '@/lib/novel/compile';
 import type { NovelChapter, NovelTimelineEvent } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 const COLORS = ['#14b8a6', '#0ea5e9', '#8b5cf6', '#ec4899', '#f59e0b', '#ef4444', '#64748b'];
 
@@ -98,7 +99,7 @@ export default function StoryTimelinePage() {
   };
 
   const remove = async (id: string) => {
-    if (!confirm('Delete this event?')) return;
+    if (!(await askConfirm('Delete this event?'))) return;
     await createClient().from('novel_timeline_events').delete().eq('id', id);
     setDraft(null);
     load();

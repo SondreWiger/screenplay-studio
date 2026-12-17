@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { timeAgo, cn } from '@/lib/utils';
 import type { ChatChannel, ChatMessage, Profile } from '@/lib/types';
 import { FormattedChatText } from '@/components/FormattedChatText';
+import { askConfirm } from '@/lib/confirm';
 
 // Community Chat Forum
 
@@ -156,7 +157,7 @@ export default function ChatPage() {
   };
 
   const handleDelete = async (msgId: string) => {
-    if (!confirm('Delete this message?')) return;
+    if (!(await askConfirm('Delete this message?'))) return;
     const supabase = createClient();
     await supabase.from('chat_messages').update({ is_deleted: true }).eq('id', msgId);
   };
