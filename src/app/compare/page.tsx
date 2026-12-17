@@ -1,10 +1,13 @@
+import { siteUrl } from '@/lib/site-url';
+import { COMPETITORS } from '@/lib/competitors';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const SITE_URL = siteUrl();
 
 export const metadata: Metadata = {
-  title: 'Compare — Screenplay Studio',
+  title: 'Screenplay Studio vs Final Draft, WriterDuet & Arc Studio',
+  alternates: { canonical: '/compare' },
   description: 'How Screenplay Studio stacks up against Final Draft, WriterDuet, and Arc Studio. Free, and built for the full production lifecycle.',
   openGraph: {
     type: 'website',
@@ -63,72 +66,9 @@ function Dash() {
   return <span className="text-white/20">—</span>;
 }
 
-const COMPETITORS = [
-  {
-    id: 'final-draft',
-    name: 'Final Draft',
-    slug: 'final-draft',
-    price: '$249.99 one-time or $9.99/mo',
-    tagline: 'Industry standard, but expensive and closed.',
-    pros: [
-      'Industry-standard format compatibility (FDX)',
-      'Beat Board for story structure',
-      'Navigator for character tracking',
-      'Mac & Windows desktop apps',
-    ],
-    cons: [
-      'No real-time collaboration (async only)',
-      'No production scheduling or budget tools',
-      'No shot list or storyboard features',
-      'No free tier — $250 entry cost',
-    ],
-  },
-  {
-    id: 'writerduet',
-    name: 'WriterDuet',
-    slug: 'writerduet',
-    price: 'Free (3 projects) · Plus $9.99/mo · Pro $11.99/mo',
-    tagline: 'Great for real-time collab, thin on production.',
-    pros: [
-      'Real-time collaboration',
-      'Multi-platform (web, mobile, desktop)',
-      'FDX export/import',
-      'Affordable paid tiers',
-    ],
-    cons: [
-      'Free tier limited to 3 projects',
-      'No scene breakdown or production reports',
-      'No scheduling or budget tracking',
-      'No shot list or storyboard',
-      'No arc planner or mind map',
-    ],
-  },
-  {
-    id: 'arc-studio',
-    name: 'Arc Studio',
-    slug: 'arc-studio',
-    price: 'Free (2 scripts, watermarked) · Essentials $69/yr · Pro $99/yr',
-    tagline: 'Clean UI, growing fast — but Pro is needed for real use.',
-    pros: [
-      'Polished, modern interface',
-      'Smart outlining and storyline view',
-      'AI research assistant (Pro)',
-      'Character profiles with images',
-      'Native Mac, Windows & iOS apps',
-    ],
-    cons: [
-      'Free tier: max 2 scripts, watermarked PDFs',
-      'No production scheduling or budget',
-      'No shot list or storyboard',
-      'No scene breakdown sheets',
-      'Collaboration limited on cheaper tiers',
-    ],
-  },
-];
-
 const FEATURE_TABLE = [
   { feature: 'Price', screenplay: 'Free (core)', finalDraft: '$249.99', writerDuet: 'Free (3 proj.)', arcStudio: 'Free (2 scripts)' },
-  { feature: 'Real-time Collaboration', screenplay: <Check />, finalDraft: <Dash />, writerDuet: <Check />, arcStudio: 'Pro only' },
+  { feature: 'Real-time Collaboration', screenplay: <Check />, finalDraft: 'Hosted sessions', writerDuet: <Check />, arcStudio: 'Pro only' },
   { feature: 'Screenplay Editor', screenplay: <Check />, finalDraft: <Check />, writerDuet: <Check />, arcStudio: <Check /> },
   { feature: '7 Script Formats', screenplay: <Check />, finalDraft: 'Film/TV only', writerDuet: 'Film/TV only', arcStudio: 'Film/TV only' },
   { feature: 'Scene Breakdown', screenplay: <Check />, finalDraft: 'Reports only', writerDuet: <Dash />, arcStudio: <Dash /> },
@@ -264,13 +204,16 @@ export default function ComparePage() {
 
         {/* ── Competitor deep-dives ── */}
         {COMPETITORS.map((comp, idx) => (
-          <section key={comp.id}>
+          <section key={comp.slug}>
             <section className="max-w-screen-lg mx-auto px-6 py-16">
               <Eyebrow>vs {comp.name}</Eyebrow>
               <h2 className="text-2xl sm:text-3xl font-bold text-white mb-3" style={{ letterSpacing: '-0.03em' }}>
                 {comp.name}: {comp.tagline}
               </h2>
-              <p className="text-sm text-white/50 mb-6">{comp.price}</p>
+              <p className="text-sm text-white/50 mb-2">{comp.price}</p>
+              <Link href={`/compare/${comp.slug}`} className="inline-block text-xs font-semibold mb-6" style={{ color: ORANGE }}>
+                Switching from {comp.name}? Read the full comparison →
+              </Link>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <p className="text-xs font-medium text-white/60 mb-3 uppercase tracking-[0.04em]">What {comp.name} does well</p>
@@ -314,11 +257,10 @@ export default function ComparePage() {
             </p>
             <ul className="space-y-3 pl-4">
               {[
-                'Native Mac desktop app available — offline writing, local files, and optional cloud sync.',
-                'No FDX export yet (planned for Pro). If you need to exchange files with Final Draft users today, you will hit a wall.',
-                'The user base is smaller — fewer templates, fewer community resources, fewer third-party integrations.',
-                'No dedicated mobile app yet. The PWA works on mobile browsers, but it is not a native experience.',
-                'No table read or read-aloud feature (Arc Studio and WriterDuet both have it).',
+                'The community is smaller: fewer templates, tutorials and third-party integrations.',
+                'Phones and tablets use the web app today. Native iPhone, iPad and Android apps arrive with 4.0 in March 2027 (see the roadmap).',
+                'No table read or read-aloud feature yet (Arc Studio and WriterDuet both have one).',
+                'Page breaks are close to Final Draft but still being checked against real scripts before 4.0.',
               ].map((item, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="text-white/20 mt-0.5 shrink-0">—</span>
@@ -373,8 +315,8 @@ export default function ComparePage() {
             breadcrumb: {
               '@type': 'BreadcrumbList',
               itemListElement: [
-                { '@type': 'ListItem', position: 1, name: 'Home', item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun'}/` },
-                { '@type': 'ListItem', position: 2, name: 'Compare', item: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun'}/compare` },
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl()}/` },
+                { '@type': 'ListItem', position: 2, name: 'Compare', item: `${siteUrl()}/compare` },
               ],
             },
           }),

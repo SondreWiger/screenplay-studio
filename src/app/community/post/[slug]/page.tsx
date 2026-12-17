@@ -13,6 +13,7 @@ import { MentionTextarea } from '@/components/community/MentionTextarea';
 import { toast } from '@/components/ui';
 import type { CommunityPost, CommunityComment, CommunityDistro, CommunityCategory, ScriptProduction, Profile, SubCommunity } from '@/lib/types';
 import { ShellBack } from '@/components/shell/ShellActions';
+import { askConfirm } from '@/lib/confirm';
 
 // Post Detail — view a community-shared script
 
@@ -219,7 +220,7 @@ export default function PostDetailPage({ params }: { params: { slug: string } })
   };
 
   const handleDeletePost = async () => {
-    if (!post || !confirm('Are you sure you want to delete this post? This cannot be undone.')) return;
+    if (!post || !(await askConfirm('Are you sure you want to delete this post? This cannot be undone.'))) return;
     const supabase = createClient();
     const { error } = await supabase.from('community_posts').delete().eq('id', post.id);
     if (!error) router.push('/community');

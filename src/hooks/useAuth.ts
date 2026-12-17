@@ -102,6 +102,20 @@ export function useAuth() {
         // ss_session_active isn't yet in sessionStorage (the flag is only written
         // after the form-login or after onAuthStateChange fires, which hasn't
         // happened yet on the landing page after a callback redirect).
+        // The stored session (read locally, no network) tells us who should be
+        // signed in, so ask for their profile while Supabase confirms the
+        // session instead of after: one round trip less before the app shows.
+        // RLS means an invalid session simply gets no profile back.
+        let localId: string | undefined;
+        try { localId = (await supabase.auth.getSession()).data.session?.user?.id; } catch {}
+        const earlyProfile = localId
+          ? withTimeout(
+              supabase.from('profiles').select('*').eq('id', localId).single() as PromiseLike<{ data: Profile | null; error: null }>,
+              5_000,
+              'fetchProfile'
+            ).catch(() => null)
+          : null;
+
         const { data: { user: authUser }, error: authError } = await withTimeout(
           supabase.auth.getUser() as PromiseLike<{ data: { user: { id: string; email?: string; user_metadata: Record<string, unknown> } | null }; error: { message: string } | null }>,
           6_000,
@@ -126,7 +140,8 @@ export function useAuth() {
         try { sessionStorage.setItem('ss_session_active', '1'); } catch {}
 
         // Auth user exists — fetch profile (with timeout)
-        const { data: profile } = await withTimeout(
+        const early = earlyProfile && localId === authUser.id ? await earlyProfile : null;
+        const { data: profile } = early ?? await withTimeout(
           supabase.from('profiles').select('*').eq('id', authUser.id).single() as PromiseLike<{ data: Profile | null; error: null }>,
           5_000,
           'fetchProfile'

@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
           {/* 1. Introduction & Data Controller */}
           <h2 id="introduction" className="scroll-mt-24">1. Introduction &amp; Data Controller</h2>
           <p>
-            Screenplay Studio (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, &quot;the Company&quot;) is developed and operated by <a href="https://development.northem.no/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a Norwegian software development company. We are committed to protecting and respecting your privacy. This Privacy Policy explains how we collect, use, store, share, and protect your personal data when you access or use our website at screenplaystudio.fun, our web application, APIs, and any related services (collectively, &quot;the Service&quot;).
+            Screenplay Studio (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, &quot;the Company&quot;) is developed and operated by <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a Norwegian software development company. We are committed to protecting and respecting your privacy. This Privacy Policy explains how we collect, use, store, share, and protect your personal data when you access or use our website at screenplaystudio.fun, our web application, APIs, and any related services (collectively, &quot;the Service&quot;).
           </p>
           <p>
             The data controller responsible for your personal data within the meaning of the EU General Data Protection Regulation (GDPR) and the Norwegian Personal Data Act (Personopplysningsloven) is:
@@ -670,7 +670,7 @@ export default function PrivacyPolicyPage() {
             <p className="mt-2">Privacy Inquiries</p>
             <p>Email: <a href="mailto:legal@screenplaystudio.fun" className="text-red-400 hover:text-red-300 transition-colors">legal@screenplaystudio.fun</a></p>
             <p>Privacy Inquiries: <a href="mailto:privacy@screenplaystudio.fun" className="text-red-400 hover:text-red-300 transition-colors">privacy@screenplaystudio.fun</a></p>
-            <p className="mt-2"><a href="https://development.northem.no/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">development.northem.no</a></p>
+            <p className="mt-2"><a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">dev.northem.group</a></p>
           </div>
 
           <div className="mt-12 pt-8 border-t border-surface-800 text-surface-400 text-sm not-prose">
@@ -679,7 +679,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <p className="mt-3 text-surface-500">
               Screenplay Studio is a product of{' '}
-              <a href="https://development.northem.no/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">Northem Development</a>
+              <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">Northem Development</a>
               {' '},  made with ♥ in Norway.
             </p>
             <div className="mt-4 flex gap-4">

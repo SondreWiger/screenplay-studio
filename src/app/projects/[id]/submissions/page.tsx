@@ -7,6 +7,7 @@ import { Button, Modal, toast } from '@/components/ui';
 import { pickToast, SUBMISSION_ADDED, SUBMISSION_ACCEPTED } from '@/lib/funToasts';
 import { cn } from '@/lib/utils';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 // Submission Tracker — track where your script has been sent
 // Table: script_submissions (see SQL migration)
@@ -149,7 +150,7 @@ export default function SubmissionsPage({ params }: { params: { id: string } }) 
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this submission?')) return;
+    if (!(await askConfirm('Delete this submission?'))) return;
     const supabase = createClient();
     await supabase.from('script_submissions').delete().eq('id', id);
     toast.success('Deleted');

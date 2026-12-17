@@ -1,3 +1,4 @@
+import { siteUrl } from '@/lib/site-url';
 import type { Metadata, Viewport } from 'next';
 import { Inter, Courier_Prime } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
@@ -20,7 +21,7 @@ const courierPrime = Courier_Prime({
   display: 'swap',
 });
 
-const BASE_URL = () => process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = () => siteUrl();
 
 export const viewport: Viewport = {
   themeColor: '#070710',
@@ -50,11 +51,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: 'Write screenplays, plan productions, and collaborate with your team. Script editor, scene breakdowns, shot lists, scheduling, budget tracking, and more.',
     keywords: ['screenplay', 'screenwriting', 'film production', 'script writing', 'screenplay studio', 'script editor', 'screenwriting software', 'film pre-production', 'script breakdown', 'shot list', 'collaborative screenwriting'],
+    // No canonical here: a layout canonical is inherited by every page, which told
+    // search engines that every page was a copy of the home page.
     alternates: {
-      canonical: BASE_URL(),
-      languages: {
-        en: BASE_URL(),
-      },
       types: {
         'application/rss+xml': '/api/rss',
       },
@@ -99,11 +98,8 @@ export default function RootLayout({
         logo: `${baseUrl}/icon`,
         description: 'Professional screenwriting software for writers, filmmakers, and production teams.',
         foundingDate: '2024',
-        founder: { name: 'Sondre' },
-        sameAs: [
-          'https://github.com/anomalyco/screenplay-studio',
-          'https://x.com/screenplay_studio',
-        ],
+        founder: { '@type': 'Person', name: 'Sondre Wiger' },
+        parentOrganization: { '@type': 'Organization', name: 'Northem', url: 'https://northem.group' },
       },
       {
         '@type': 'WebSite',
@@ -112,21 +108,17 @@ export default function RootLayout({
         name: 'Screenplay Studio',
         description: 'Write screenplays, plan productions, and collaborate with your team.',
         publisher: { '@id': `${baseUrl}/#organization` },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate: `${baseUrl}/?q={search_term_string}`,
-          },
-          'query-input': 'required name=search_term_string',
-        },
       },
       {
         '@type': 'SoftwareApplication',
         '@id': `${baseUrl}/#software`,
         name: 'Screenplay Studio',
-        applicationCategory: 'Multimedia',
-        operatingSystem: 'Web',
+        url: baseUrl,
+        description: 'Free screenwriting software with live co-writing, scene breakdowns, shot lists, schedules and sides for the crew.',
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web, macOS, Windows, Linux',
+        downloadUrl: `${baseUrl}/download`,
+        publisher: { '@id': `${baseUrl}/#organization` },
         offers: {
           '@type': 'Offer',
           price: '0',

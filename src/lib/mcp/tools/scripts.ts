@@ -258,7 +258,7 @@ export const scriptTools = [
         copyright: s.string(), notes: s.string(), company_name: s.string(),
       }, [], 'Merged into the existing title page; pass "" to clear a field'),
       revision_color: s.enum(['white', 'blue', 'pink', 'yellow', 'green', 'goldenrod', 'buff', 'salmon', 'cherry', 'tan']),
-      locked: s.boolean('Locked scripts cannot be edited'),
+      locked: s.boolean('Freeze editing: read-only for everyone. (The production lock of scene numbers and pages is separate, on the Revisions page.)'),
       season: s.integer(),
       episode_order: s.integer(),
       color: s.string(),
@@ -271,7 +271,7 @@ export const scriptTools = [
       if (args.locked !== undefined) {
         update.locked = args.locked;
         update.locked_by = args.locked ? ctx.user.id : null;
-        update.locked_at = args.locked ? new Date().toISOString() : null;
+        // Not locked_at: that is the production lock (scene numbers and pages), only set by lock_script.
       }
       if (args.title_page) {
         const merged: Record<string, unknown> = { ...(script.title_page_data ?? {}) };

@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { AppHeader } from '@/components/AppHeader';
 import { PageHeader } from '@/components/kit';
 import { FileText, Flame, Target } from 'lucide-react';
+import { askConfirm } from '@/lib/confirm';
 
 type Tab = 'stats' | 'buddies' | 'groups';
 
@@ -143,7 +144,7 @@ function BuddyCard({
   };
 
   const remove = async () => {
-    if (!confirm('Remove this accountability buddy?')) return;
+    if (!(await askConfirm('Remove this accountability buddy?'))) return;
     setActing(true);
     const supabase = createClient();
     await supabase.from('accountability_buddies').delete().eq('id', buddy.id);

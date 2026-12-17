@@ -23,6 +23,21 @@ import { useTranslation } from '@/components/TranslationProvider';
 // product (see PRO_LIMITS.free); Pro is about capacity and the sister apps.
 const PRO_FEATURES = [
   {
+    icon: 'shield',
+    title: 'Production lock & coloured revisions',
+    desc: 'Freeze scene numbers and pages. New scenes become 12A, new pages 34A, and changes come out as Blue, Pink and Yellow pages with asterisks. Print only what changed.',
+  },
+  {
+    icon: 'phone',
+    title: 'Sides to the crew',
+    desc: 'Send a shoot day’s pages to everyone on the production. Other scenes struck through, and the pages open on set without signal.',
+  },
+  {
+    icon: 'globe',
+    title: 'One Pro on every device',
+    desc: 'One account, one Pro: web and desktop today, and iPhone, iPad and Android when the apps land in April, bought here or in either store.',
+  },
+  {
     icon: 'cube',
     title: '200 GB Cloud Storage',
     desc: 'Room for storyboard art, reference images, moodboards and production assets. Free accounts get a generous 50 GB; Pro raises it to 200.',
@@ -198,7 +213,7 @@ export default function ProUpgradePage() {
           </h1>
           <p className="text-base text-white/45 max-w-2xl mx-auto mb-12 leading-relaxed">
             Free is the whole product — writing, planning, sharing, version history, analytics and every export format.
-            Pro adds capacity and the sister apps. Studio adds a full production-office tool suite for shoots that need it.
+            Pro adds the production layer (lock, coloured revisions, sides), capacity and the sister apps. Studio adds a full production-office tool suite for shoots that need it.
           </p>
 
           {/* Pricing Cards */}

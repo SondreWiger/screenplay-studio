@@ -8,8 +8,38 @@
 - Desktop Pro: `GET /api/desktop/entitlement` signs a 30-day Ed25519 entitlement for Pro accounts. Set `NORTHEM_ENTITLEMENT_KEY` (32-byte seed, base64) and build the apps with the matching public key in `NORTHEM_ENTITLEMENT_PUBLIC_KEY` (hex)
 - Sync fix on every device: inserting next to two lines that got the same position on two offline devices no longer fails
 - The desktop core is open source under AGPL-3.0 with closed Pro tools, a CLA, a contributor programme (lifetime Pro at 25 points) and add-ons (`desktop/OPEN-CORE.md`, `CONTRIBUTING.md`, `ADDONS.md`)
+### Faster sign-in, smoother questions
+- Opening Screenplay Studio from the Northem portal syncs your company and signs you in side by side, instead of one after the other
+- Pages check your session token locally against the project's signing keys instead of asking Supabase Auth on every page load (needs the new JWT signing keys in Supabase; on the legacy secret it behaves as before)
+- Your profile loads alongside the session check when the app opens, one round trip less before the dashboard shows
+- "Are you sure?" questions (deleting, removing, restoring, replacing) use the studio's own dialog instead of the browser's grey popup, with a red button that says what it does
 
 - Public roadmap page at `/roadmap`: web 4.0 on 16 March 2027, iPhone, iPad and Android apps on 14 April 2027.
+- Public trust page at `/trust`: the five promises of 4.0 and where each stands, the bar 4.0 must clear before it ships, and plain facts about your work (yours, never used for AI training, never sold, export any time). Linked from the footer and the roadmap, plus `/.well-known/security.txt`
+- Northem Development links now go to dev.northem.group
+
+### Production lock fixes
+- Locking a script for production no longer freezes the writing. Scene numbers and pages freeze; edits go on and come out as the next coloured pages, as intended. Freezing edits (read-only for everyone) is its own padlock in the editor again. Run `supabase db push` (migration `20261215130000_production_lock_keeps_writing.sql`), which also unfreezes scripts that were frozen only by the lock
+- The editor shows a production-locked script: a bar with the open revision colour ("changes go into the Blue pages"), A-numbers for new scenes (12A) as they will print, and no manual colour picker
+- Revisions page: an Unlock button (with a second click to confirm), and a clear "part of Pro" note with a link instead of an error when the project isn't Pro
+- The Pro page lists the production layer: lock and coloured revisions, sides, one Pro on every device
+
+### Pages you can trust
+- The web editor's page breaks and page numbers now come from the same Final Draft-rules pager the server prints with (screenplays; stage plays, audio dramas and comics keep their own layout). What you see while writing is what the PDF, the iPad and the schedule say
+- In a production-locked script the editor shows the locked page labels (34, 34A, 35-36), so you can see where A-pages will fall before you issue them
+- The pager runs a beat behind typing, so long scripts never slow the keyboard down
+- iPhone and iPad editor: a production-locked script says so in the top bar, with the colour edits go into ("Locked · Blue")
+
+### One Pro on every device
+- Pro bought in the App Store or on Google Play is the same Pro as on the web. The server checks every purchase with Apple or Google itself, and a purchase belongs to one account. See `docs/store.md`
+- iPhone and iPad: Settings → Pro, with monthly and yearly plans, restore, and a link to manage the plan where it was bought
+- Run `supabase db push` (migration `20261215120000_store_purchases.sql`)
+
+### Pictures on the Ideas board
+- Add a picture to any idea: choose a file, drop it, paste it (Cmd/Ctrl+V), or use a link. Works in the Capture Idea dialog and from the picture button on each card
+- Drop a picture straight onto a card to give it that picture, or onto a column to make a new idea from each picture. Paste a picture anywhere on the board to capture it as a new Spark
+- JPG, PNG, WebP, GIF, AVIF, SVG, BMP, and HEIC where the browser can open it. Big photos are shrunk in the browser (max 2400 px, about 2 MB) and location data is stripped before upload; small GIFs stay animated
+- No database change: pictures go to the existing `project-covers` bucket under `<project>/ideas/`
 ### Broadcast moved to TVOS
 - The 17 broadcast tools (Wire Desk, Editorial Board, Stories, Contacts, Prompter, Graphics/CG, Rundown, Vision Mixer, Master Control, Sources, Stream Ingest, Output, Multiviewer, As-Run Log, Comms, MOS Devices, and the TV pre-show checklist) are gone. TVOS does live broadcast now
 - New projects can no longer be TV Production projects. Existing ones keep their script, schedule, documents and team, and get a "Moved to TVOS" page with a one-click export of all their broadcast data. Old links to the tools land there

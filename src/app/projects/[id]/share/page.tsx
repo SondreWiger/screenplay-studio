@@ -1,4 +1,5 @@
 'use client';
+import { siteUrl } from '@/lib/site-url';
 
 import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
@@ -62,7 +63,7 @@ const BLANK_FORM: LinkForm = {
 
 function getOrigin() {
   if (typeof window !== 'undefined') return window.location.origin;
-  return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://screenplaystudio.fun';
+  return siteUrl();
 }
 
 function friendlyDate(iso: string) {

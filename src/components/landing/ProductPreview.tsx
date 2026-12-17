@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 
 type Line = { kind: 'heading' | 'action' | 'character' | 'paren' | 'dialogue'; text: string };
 
@@ -33,17 +32,19 @@ const SIDEBAR = ['Overview', 'Script', 'Characters', 'Scenes', 'Shot list', 'Sch
  * typing a scene, with the breakdown and a collaborator alongside.
  */
 export function ProductPreview() {
-  const reduce = useReducedMotion();
-  const [typed, setTyped] = useState(reduce ? TOTAL : 0);
+  // Starts with the scene fully typed, so the server HTML is the finished frame
+  // and nothing waits on JavaScript; once hydrated it types the scene in a loop.
+  const [typed, setTyped] = useState(TOTAL);
 
   useEffect(() => {
-    if (reduce) { setTyped(TOTAL); return; }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setTyped(0);
     const id = setInterval(() => {
       // Type, hold on the finished page, then start the scene again
       setTyped((n) => (n >= TOTAL + 90 ? 0 : n + 1));
     }, 32);
     return () => clearInterval(id);
-  }, [reduce]);
+  }, []);
 
   let left = Math.min(typed, TOTAL);
   const shown = SCENE.map((l) => {
@@ -55,14 +56,7 @@ export function ProductPreview() {
   const progress = Math.min(1, typed / TOTAL);
 
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: 40, rotateX: 8 }}
-      animate={{ opacity: 1, y: 0, rotateX: 0 }}
-      transition={{ duration: 1, delay: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-      style={{ transformPerspective: 1600 }}
-      className="relative"
-      aria-hidden
-    >
+    <div className="lp-preview relative" aria-hidden>
       {/* Glow */}
       <div className="pointer-events-none absolute -inset-x-10 -top-10 bottom-0 rounded-[3rem] bg-brand-500/10 blur-3xl" />
 
@@ -105,15 +99,10 @@ export function ProductPreview() {
             </div>
 
             {/* Collaborator cursor */}
-            <motion.div
-              className="absolute hidden sm:block"
-              animate={reduce ? undefined : { left: ['62%', '70%', '58%', '62%'], top: ['30%', '52%', '64%', '30%'] }}
-              transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
-              style={{ left: '62%', top: '30%' }}
-            >
+            <div className="lp-cursor absolute hidden sm:block" style={{ left: '62%', top: '30%' }}>
               <svg width="14" height="14" viewBox="0 0 14 14"><path d="M1 1l4.5 12 1.8-5.2L12.5 6z" fill="#22d3ee" stroke="#0b0b0f" strokeWidth="1" /></svg>
               <span className="ml-3 rounded-md bg-cyan-400 px-1.5 py-0.5 text-[9px] font-semibold text-black">Sam</span>
-            </motion.div>
+            </div>
           </div>
 
           {/* Breakdown rail */}
@@ -150,6 +139,6 @@ export function ProductPreview() {
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

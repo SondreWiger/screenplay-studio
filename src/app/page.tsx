@@ -1,17 +1,35 @@
+import { siteUrl } from '@/lib/site-url';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteVersion } from '@/components/SiteVersion';
 import { ArrowRight, CalendarDays, Clapperboard, FileDown, LayoutGrid, PenLine, Users } from 'lucide-react';
 import { HeroLines, Reveal, RevealGroup, RevealItem } from '@/components/landing/motion';
 import { ProductPreview } from '@/components/landing/ProductPreview';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { SessionSwap } from '@/components/landing/SessionSwap';
+import { createClient } from '@supabase/supabase-js';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const SITE_URL = siteUrl();
+
+// Static, rebuilt at most once an hour. The desktop-app and local-mode
+// redirects that used to run here live in middleware.ts, and the signed-in
+// buttons swap in on the client (SessionSwap), so a visit to / no longer waits
+// on a Supabase auth call.
+export const revalidate = 3600;
+
+// One list for the visible FAQ and its structured data, so they never drift.
+const FAQS: { q: string; a: string }[] = [
+  { q: 'What is Screenplay Studio?', a: 'Screenplay Studio is free screenwriting and film production software. It provides a professional script editor with automatic formatting, real-time collaboration, character bibles, scene breakdowns, shot lists, corkboard planning, production scheduling, and budget tracking — all in one platform.' },
+  { q: 'Is Screenplay Studio really free?', a: 'Yes. The script editor, collaboration, scene planning, shot lists, scheduling, version history, sharing and every export format are free, with no project limits. Pro ($29/month or $249/year) adds 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office tool suite for large shoots.' },
+  { q: 'Does it support real-time collaboration?', a: 'Yes. Multiple people can work on the same script simultaneously. You can see who is editing what, leave inline comments, and stop emailing PDFs back and forth.' },
+  { q: 'What script formats are supported?', a: 'The script editor supports screenplays, episodic TV, stage plays, audio dramas, YouTube scripts, TikTok scripts, podcasts, and educational content.' },
+  { q: 'Can I plan a full film production?', a: 'Yes. Screenplay Studio covers the full production stack: script writing, character development, scene breakdowns, shot lists, corkboard planning, arc planning, beat sheets, production scheduling, budget tracking, submission tracking, and team role management.' },
+  { q: 'Can I export to Final Draft?', a: 'Yes. Export to Final Draft (FDX), PDF, Fountain, DOCX and HTML — all included free. You can also import FDX, Fountain and PDF scripts.' },
+  { q: 'Does it work offline?', a: 'Yes. The desktop app for Mac, Windows and Linux can work fully offline on local files, no account needed. Signed in, your edits are kept while you are offline and sync when you reconnect.' },
+];
 
 export const metadata: Metadata = {
   title: 'Screenplay Studio — Write, plan, and collaborate on screenplays',
+  alternates: { canonical: '/' },
   description: 'Free screenwriting software with a professional script editor, scene breakdowns, shot lists, scheduling tools, and real-time collaboration. Write your next film or TV script.',
   openGraph: {
     type: 'website',
@@ -79,7 +97,9 @@ function FeatureCard({ icon, title, body, children }: { icon: React.ReactNode; t
    ════════════════════════════════════════════════════════════ */
 
 async function TestimonialsRow() {
-  const supabase = createServerSupabaseClient();
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return null;
+  // Public view, anon key, no cookies: keeps the page static.
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: recent } = await supabase
     .from('public_testimonials')
     .select('id,title,body,rating,display_name,created_at')
@@ -133,24 +153,6 @@ async function TestimonialsRow() {
    ════════════════════════════════════════════════════════════ */
 
 export default async function LandingPage() {
-  const cookieStore = cookies();
-
-  const userAgent = headers().get('user-agent') || '';
-  const isElectron = userAgent.includes('Electron');
-
-  if (isElectron) {
-    const onboardingCompleted = cookieStore.get('ss-onboarding-completed')?.value === '1';
-    if (!onboardingCompleted) redirect('/desktop-onboarding');
-    const authChoice = cookieStore.get('ss-auth-choice')?.value;
-    if (authChoice === 'local') redirect('/dashboard');
-    redirect('/dashboard');
-  }
-
-  if (cookieStore.get('ss-local-mode')?.value === '1') redirect('/dashboard');
-
-  const supabase = createServerSupabaseClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const isLoggedIn = !!user;
 
   const tools = [
     { n: '01', name: 'Script Editor', sub: 'Courier Prime · auto-format' },
@@ -231,7 +233,7 @@ export default async function LandingPage() {
               </Link>
             ))}
 
-            {isLoggedIn ? (
+            <SessionSwap signedIn={
               <Link
                 href="/dashboard"
                 className="ml-3 inline-flex items-center gap-2 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-white transition-all duration-200 hover:-translate-y-px"
@@ -239,7 +241,7 @@ export default async function LandingPage() {
               >
                 Dashboard <span>→</span>
               </Link>
-            ) : (
+            } signedOut={
               <>
                 <Link
                   href="/auth/login"
@@ -255,7 +257,7 @@ export default async function LandingPage() {
                   Start Free <span>→</span>
                 </Link>
               </>
-            )}
+            } />
           </div>
         </div>
       </nav>
@@ -331,7 +333,7 @@ export default async function LandingPage() {
             </div>
             <div className="md:col-span-3 flex flex-col gap-3">
               <Mono className="text-white/15 mb-1">Includes</Mono>
-              {['Script Editor', 'Shot Lists', 'Corkboard', 'Beat Sheet', 'Team Access', 'AI Analysis'].map(t => (
+              {['Script Editor', 'Live Co-writing', 'Breakdowns', 'Shot Lists', 'Schedules', 'Sides to Set'].map(t => (
                 <div key={t} className="flex items-center gap-2">
                   <div className="w-1 h-1 shrink-0" style={{ background: 'rgb(var(--brand-500))' }} />
                   <span className="text-[11px] text-white/45 font-medium">{t}</span>
@@ -340,14 +342,25 @@ export default async function LandingPage() {
             </div>
             <div className="md:col-span-4 flex flex-col items-start md:items-end justify-end gap-3">
               <div className="flex flex-wrap gap-2 md:justify-end">
+                <SessionSwap signedIn={
                 <Link
-                  href={isLoggedIn ? '/dashboard' : '/auth/register'}
+                  href="/dashboard"
                   className="group inline-flex items-center gap-3 rounded-xl px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.04em] text-white shadow-2xl shadow-brand-600/30 transition-all duration-200 hover:-translate-y-0.5"
                   style={{ background: 'rgb(var(--brand-500))' }}
                 >
-                  {isLoggedIn ? 'Open Dashboard' : 'Start Writing — Free'}
+                  Open Dashboard
                   <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
                 </Link>
+                } signedOut={
+                <Link
+                  href="/auth/register"
+                  className="group inline-flex items-center gap-3 rounded-xl px-7 py-4 text-[11px] font-semibold uppercase tracking-[0.04em] text-white shadow-2xl shadow-brand-600/30 transition-all duration-200 hover:-translate-y-0.5"
+                  style={{ background: 'rgb(var(--brand-500))' }}
+                >
+                  Start Writing — Free
+                  <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                </Link>
+                } />
                 <Link
                   href="/tools"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.04em] text-white/60 transition-colors hover:border-white/25 hover:text-white"
@@ -419,7 +432,7 @@ export default async function LandingPage() {
           <div className="grid grid-cols-2 md:grid-cols-4">
             {[
               { num: 'Free', label: 'Forever', sub: 'The whole core product' },
-              { num: '80+', label: 'Tools', sub: 'Script to wrap' },
+              { num: '40+', label: 'Tools', sub: 'Script to wrap' },
               { num: '7', label: 'Formats', sub: 'Film · TV · Audio · Stage' },
               { num: '2024', label: 'Since', sub: 'Actively maintained' },
             ].map((s, i) => (
@@ -675,7 +688,7 @@ export default async function LandingPage() {
           {/* Tag cloud under tools */}
           <div className="mt-8 flex flex-wrap gap-1.5">
             {[
-              'Export PDF', 'Revision History', 'Mind Map', 'AI Analysis',
+              'Export PDF', 'Revision History', 'Mind Map', 'Production Lock',
               'Mood Board', 'Locations', 'Ideas', 'Comments', 'Dark Mode',
             ].map(tag => (
               <span
@@ -721,25 +734,30 @@ export default async function LandingPage() {
                     className="font-semibold text-black"
                     style={{ fontSize: 'clamp(3.5rem, 10vw, 9rem)', letterSpacing: '-0.04em', lineHeight: 0.85 }}
                   >
-                    {isLoggedIn
-                      ? <>WELCOME<br />BACK.</>
-                      : <>GET TO<br />WORK.</>
-                    }
+                    <SessionSwap signedIn={<>WELCOME<br />BACK.</>} signedOut={<>GET TO<br />WORK.</>} />
                   </h2>
                 </div>
                 <div className="md:col-span-4 flex flex-col items-start md:items-end gap-3">
+                  <SessionSwap signedIn={
                   <Link
-                    href={isLoggedIn ? '/dashboard' : '/auth/register'}
+                    href="/dashboard"
                     className="group inline-flex items-center gap-3 px-10 py-5 text-[11px] font-semibold uppercase tracking-[0.04em] bg-black text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-2xl"
                   >
-                    {isLoggedIn ? 'Open Dashboard' : 'Create Free Account'}
+                    Open Dashboard
                     <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
                   </Link>
-                  {!isLoggedIn && (
+                  } signedOut={<>
+                  <Link
+                    href="/auth/register"
+                    className="group inline-flex items-center gap-3 px-10 py-5 text-[11px] font-semibold uppercase tracking-[0.04em] bg-black text-white transition-all duration-200 hover:-translate-y-0.5 hover:shadow-2xl"
+                  >
+                    Create Free Account
+                    <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                  </Link>
                     <span className="text-[11px] font-mono text-black/25 tracking-wider">
                       FREE FOREVER · NO CREDIT CARD
                     </span>
-                  )}
+                  </>} />
                 </div>
               </div>
             </div>
@@ -748,10 +766,50 @@ export default async function LandingPage() {
 
         <GridLine />
 
-        {/* ═══════════════════ ABOUT ══════════════════════ */}
+        {/* ═══════════════════ VERSUS ═════════════════════ */}
+        {/* Positioning from the Dec 2026 market analysis: free desktop editors
+            (ScriptCraft, Trelby, Fade In) now format pages for nothing, and the
+            subscriptions charge for co-writing. What is left to win is the trip
+            from the page to the set. Keep competitor claims factual. */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
             <Mono className="text-white/15">006</Mono>
+            <div className="w-8 h-px bg-white/10" />
+            <Mono className="text-white/15">Versus</Mono>
+          </div>
+          <h2
+            className="font-semibold text-white mb-12"
+            style={{ fontSize: 'clamp(2rem, 5vw, 4.5rem)', letterSpacing: '-0.03em', lineHeight: 0.92 }}
+          >
+            FORMATTING IS FREE NOW.<br />
+            <span style={{ color: 'rgb(var(--brand-500))' }}>THE SHOOT ISN&rsquo;T.</span>
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/[0.04]">
+            {[
+              { n: '6.1', t: 'Free desktop editors', d: 'Great pages, one writer, one machine. No co-writing, no notes thread, nothing for the crew.', us: 'Free here too, and your co-writer is in the same draft.' },
+              { n: '6.2', t: 'Writing subscriptions', d: 'Final Draft charges $199.99 and up. Arc Studio and WriterDuet charge yearly for collaborators and revisions.', us: 'Co-writing, revisions and every export are free. No project limits.' },
+              { n: '6.3', t: 'Spreadsheets for the shoot', d: 'Breakdowns, schedules and sides rebuilt by hand in other apps, out of date by lunch.', us: 'Change the script and the breakdown, schedule and sides follow.' },
+            ].map((v) => (
+              <div key={v.n} className="bg-[rgb(var(--surface-950))] p-8 md:p-10 flex flex-col gap-4">
+                <Mono className="text-white/25">{v.n}</Mono>
+                <h3 className="text-[15px] font-bold text-white/80">{v.t}</h3>
+                <p className="text-[13px] text-white/40 leading-[1.9]">{v.d}</p>
+                <p className="text-[13px] leading-[1.9]" style={{ color: 'rgb(var(--brand-500))' }}>{v.us}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/compare" className="text-[11px] font-semibold uppercase tracking-[0.04em] text-white/55 hover:text-white transition-colors">Side-by-side comparisons →</Link>
+            <Link href="/download" className="text-[11px] font-semibold uppercase tracking-[0.04em] text-white/55 hover:text-white transition-colors">Desktop app for Mac, Windows, Linux →</Link>
+          </div>
+        </section>
+
+        <GridLine />
+
+        {/* ═══════════════════ ABOUT ══════════════════════ */}
+        <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
+          <div className="flex items-center gap-4 mb-4">
+            <Mono className="text-white/15">007</Mono>
             <div className="w-8 h-px bg-white/10" />
             <Mono className="text-white/15">Origin</Mono>
           </div>
@@ -762,16 +820,17 @@ export default async function LandingPage() {
                 className="font-semibold text-white"
                 style={{ fontSize: 'clamp(2rem, 5vw, 4.5rem)', letterSpacing: '-0.03em', lineHeight: 0.92 }}
               >
-                BUILT BY A<br />
-                <span style={{ color: 'rgb(var(--brand-500))' }}>SOLO</span><br />
-                DEVELOPER.
+                BUILT BY<br />
+                <span style={{ color: 'rgb(var(--brand-500))' }}>FILMMAKERS</span><br />
+                IN OSLO.
               </h2>
             </div>
             <div className="md:col-span-6 flex flex-col gap-6">
               <p className="text-[13px] text-white/45 leading-[2]">
-                Built and maintained by one developer at Northem Development in Norway — no team,
-                no VC funding, no enterprise roadmap. The tool gets better when people use it
-                and say what is broken.
+                Built and maintained at Northem Development in Oslo, by people who shoot films
+                with it: our own productions run on Screenplay Studio, from first draft to the
+                sides on set. No VC funding, no enterprise roadmap. The tool gets better when
+                people use it and say what is broken.
               </p>
               <GridLine />
               <a
@@ -794,7 +853,7 @@ export default async function LandingPage() {
         {/* ═══════════════════ FAQ ════════════════════════ */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">007</Mono>
+            <Mono className="text-white/15">008</Mono>
             <div className="w-8 h-px bg-white/10" />
             <Mono className="text-white/15">FAQ</Mono>
           </div>
@@ -808,14 +867,7 @@ export default async function LandingPage() {
           </h2>
 
           <div className="max-w-3xl">
-            {[
-              { q: 'What is Screenplay Studio?', a: 'Screenplay Studio is free screenwriting and film production software. It provides a professional script editor with automatic formatting, real-time collaboration, character bibles, scene breakdowns, shot lists, corkboard planning, production scheduling, and budget tracking — all in one platform.' },
-              { q: 'Is Screenplay Studio really free?', a: 'Yes. The script editor, collaboration, scene planning, shot lists, scheduling, version history, sharing and every export format are free, with no project limits. Pro ($29/month or $249/year) adds 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office tool suite for large shoots.' },
-              { q: 'Does it support real-time collaboration?', a: 'Yes. Multiple people can work on the same script simultaneously. You can see who is editing what, leave inline comments, and stop emailing PDFs back and forth.' },
-              { q: 'What script formats are supported?', a: 'The script editor supports screenplays, episodic TV, stage plays, audio dramas, YouTube scripts, TikTok scripts, podcasts, and educational content.' },
-              { q: 'Can I plan a full film production?', a: 'Yes. Screenplay Studio covers the full production stack: script writing, character development, scene breakdowns, shot lists, corkboard planning, arc planning, beat sheets, production scheduling, budget tracking, submission tracking, and team role management.' },
-              { q: 'Can I export to Final Draft?', a: 'Yes. Export to Final Draft (FDX), PDF, Fountain, DOCX and HTML — all included free. You can also import FDX, Fountain and PDF scripts.' },
-            ].map((faq, i) => (
+            {FAQS.map((faq, i) => (
               <details
                 key={i}
                 className="group border-b border-white/[0.04] cursor-pointer"
@@ -864,6 +916,7 @@ export default async function LandingPage() {
                 ['Blog', '/blog'],
                 ['Changelog', '/changelog'],
                 ['Roadmap', '/roadmap'],
+                ['Trust', '/trust'],
                 ['Tools', '/tools'],
               ].map(([label, href]) => (
                 <a
@@ -876,7 +929,7 @@ export default async function LandingPage() {
               ))}
             </div>
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] uppercase tracking-[0.04em] transition-colors duration-300"
@@ -895,56 +948,7 @@ export default async function LandingPage() {
           __html: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'FAQPage',
-            mainEntity: [
-              {
-                '@type': 'Question',
-                name: 'What is Screenplay Studio?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Screenplay Studio is free screenwriting and film production software. It provides a professional script editor with automatic formatting, real-time collaboration, character bibles, scene breakdowns, shot lists, corkboard planning, production scheduling, and budget tracking — all in one platform.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'Is Screenplay Studio really free?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Yes. The script editor, collaboration, scene planning, shot lists, scheduling, version history, sharing and every export format are free, with no project limits. Pro ($29/month or $249/year) adds 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office tool suite for large shoots.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'Does Screenplay Studio support real-time collaboration?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Yes. Multiple people can work on the same script simultaneously. You can see who is editing what, leave inline comments, and stop emailing PDFs back and forth.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'What formats does Screenplay Studio support?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'The script editor supports screenplays, episodic TV, stage plays, audio dramas, YouTube scripts, TikTok scripts, podcasts, and educational content.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'Can I plan a full film production with Screenplay Studio?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Yes. Screenplay Studio covers the full production stack: script writing, character development, scene breakdowns, shot lists with storyboard references, corkboard planning, arc planning, beat sheets, production scheduling, budget tracking, submission tracking, and team role management.',
-                },
-              },
-              {
-                '@type': 'Question',
-                name: 'Can I export to Final Draft?',
-                acceptedAnswer: {
-                  '@type': 'Answer',
-                  text: 'Yes. Export to Final Draft (FDX), PDF, Fountain, DOCX and HTML — all included free. You can also import FDX, Fountain and PDF scripts.',
-                },
-              },
-            ],
+            mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
           }),
         }}
       />

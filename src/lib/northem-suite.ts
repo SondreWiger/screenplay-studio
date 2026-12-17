@@ -89,8 +89,11 @@ export async function ensureAccount(
 ): Promise<{ userId: string; email: string }> {
   const { data: linked } = await admin.from('northem_accounts').select('user_id').eq('external_id', input.externalId).maybeSingle();
   if (linked) {
-    await admin.from('northem_accounts').update({ last_at: new Date().toISOString() }).eq('external_id', input.externalId);
-    const { data: p } = await admin.from('profiles').select('email').eq('id', linked.user_id).maybeSingle();
+    // Returning member: stamp the link and read the address side by side.
+    const [, { data: p }] = await Promise.all([
+      admin.from('northem_accounts').update({ last_at: new Date().toISOString() }).eq('external_id', input.externalId),
+      admin.from('profiles').select('email').eq('id', linked.user_id).maybeSingle(),
+    ]);
     return { userId: linked.user_id as string, email: (p?.email as string) ?? '' };
   }
 

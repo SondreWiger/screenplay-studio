@@ -947,7 +947,7 @@ export default function ContributePage() {
             </a>
             <span className="text-white/10">·</span>
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] uppercase tracking-[0.04em] transition-colors text-brand-500/40 hover:text-brand-500/80"

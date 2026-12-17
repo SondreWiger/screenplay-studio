@@ -12,6 +12,7 @@ import { ElectronShell } from '@/components/ElectronShell';
 import { GlobalPollPopup } from '@/components/GlobalPollPopup';
 import { GlobalDonationPopup } from '@/components/GlobalDonationPopup';
 import { useThemeStore } from '@/lib/stores';
+import { ConfirmHost } from '@/components/ConfirmHost';
 
 function ThemeLoader() {
   const loadSaved = useThemeStore((s) => s.loadSaved);
@@ -63,6 +64,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <GlobalDonationPopup />
       </Suspense>
+      <ConfirmHost />
       <ToastContainer />
       <Toaster position="bottom-right" theme="dark" richColors />
     </>

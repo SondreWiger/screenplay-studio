@@ -1,161 +1,37 @@
+import { siteUrl } from '@/lib/site-url';
 import { MetadataRoute } from 'next';
 
-export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+// Private areas, for every crawler.
+const PRIVATE = [
+  '/api/', '/dashboard', '/projects/', '/settings', '/admin', '/onboarding', '/messages', '/notifications',
+  '/auth/', '/share/', '/company/invite/', '/idea-boards', '/accountability', '/casting',
+  '/3add3530-3324-4cf9-89c6-bb33db94b66e',
+];
 
+// What members write in public (profiles, community posts, shared pages, feedback).
+// Search engines may index it so people find each other, but it is not ours to
+// hand to AI training.
+const MEMBER_CONTENT = ['/u/', '/p/', '/community/', '/feedback', '/testimonials', '/poll', '/t/'];
+
+// AI crawlers. Chatbots only recommend software they know about, so these may
+// read the product pages (/, /compare, /tools, /learn, /blog, /llms.txt) but
+// not member content. Dec 2026: changed from blocking training crawlers
+// outright, which kept Screenplay Studio out of the answers to "free Final
+// Draft alternative". Pure scrapers with no answer engine stay blocked.
+const AI_BOTS = [
+  'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai',
+  'Google-Extended', 'Applebot-Extended', 'PerplexityBot', 'Perplexity-User', 'DuckAssistBot', 'MistralAI-User',
+  'Meta-ExternalAgent', 'Amazonbot', 'cohere-ai', 'YouBot',
+];
+const BLOCKED = ['CCBot', 'Bytespider', 'Diffbot', 'Omgilibot', 'img2dataset', 'Scrapy', 'PetalBot'];
+
+export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      {
-        userAgent: '*',
-        allow: [
-          '/',
-          '/community/',
-          '/legal/',
-          '/pro',
-          '/support',
-          '/blog/',
-          '/sitemap-visual',
-          '/about',
-          '/press',
-          '/testimonials',
-          '/licenses',
-          '/contribute',
-          '/feedback',
-          '/changelog',
-          '/u/',
-        ],
-        disallow: [
-          '/api/',
-          '/dashboard',
-          '/projects/',
-          '/settings',
-          '/admin',
-          '/onboarding',
-          '/messages',
-          '/notifications',
-          '/auth/',
-          '/share/',
-          '/company/invite/',
-          '/idea-boards',
-          '/accountability',
-          '/casting',
-          '/3add3530-3324-4cf9-89c6-bb33db94b66e',
-        ],
-      },
-      // Block AI training crawlers from ALL content
-      {
-        userAgent: 'GPTBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'ChatGPT-User',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Google-Extended',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'CCBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'anthropic-ai',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Claude-Web',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Bytespider',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Diffbot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'FacebookBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Omgilibot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Applebot-Extended',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'PerplexityBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'YouBot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Amazonbot',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'cohere-ai',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'Meta-ExternalAgent',
-        disallow: ['/'],
-      },
-      // xAI / Grok
-      {
-        userAgent: 'Grok',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'xAI-Bot',
-        disallow: ['/'],
-      },
-      // DuckDuckGo AI assistant
-      {
-        userAgent: 'DuckAssistBot',
-        disallow: ['/'],
-      },
-      // AI2 (Allen Institute for AI)
-      {
-        userAgent: 'Ai2Bot',
-        disallow: ['/'],
-      },
-      // Dataset collectors
-      {
-        userAgent: 'img2dataset',
-        disallow: ['/'],
-      },
-      {
-        userAgent: 'CommonCrawl',
-        disallow: ['/'],
-      },
-      // Mistral AI
-      {
-        userAgent: 'Mistral-AI',
-        disallow: ['/'],
-      },
-      // PetalBot
-      {
-        userAgent: 'PetalBot',
-        disallow: ['/'],
-      },
-      // Scrapy (generic scraping framework)
-      {
-        userAgent: 'Scrapy',
-        disallow: ['/'],
-      },
-      // OAI SearchBot (OpenAI search)
-      {
-        userAgent: 'OAI-SearchBot',
-        disallow: ['/'],
-      },
+      { userAgent: '*', allow: '/', disallow: PRIVATE },
+      { userAgent: AI_BOTS, allow: '/', disallow: [...PRIVATE, ...MEMBER_CONTENT] },
+      { userAgent: BLOCKED, disallow: '/' },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

@@ -11,6 +11,7 @@ import { FormattedChatText } from '@/components/FormattedChatText';
 import { automodCheck } from '@/lib/automod';
 import { PRODUCTION_ROLES } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 // Role → colour mapping for chat name display
 
@@ -345,7 +346,7 @@ export default function ProjectChatPage({ params }: { params: { id: string } }) 
 
   const deleteChannel = async () => {
     if (!selectedChannel || selectedChannel.is_default) return;
-    if (!confirm(`Delete #${selectedChannel.name}? All messages will be lost.`)) return;
+    if (!(await askConfirm(`Delete #${selectedChannel.name}? All messages will be lost.`))) return;
 
     try {
       const supabase = createClient();

@@ -13,6 +13,7 @@ import {
   personColor, personInitials, personMatches,
   type Person, type PersonCategory, type PersonCredit,
 } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 // People — your address book across every production.
 // Projects end; the people you trust carry over to the next one.
@@ -145,7 +146,7 @@ export default function PeoplePage() {
   };
 
   const handleDelete = async (person: Person) => {
-    if (!confirm(`Remove ${person.name} from your book?`)) return;
+    if (!(await askConfirm(`Remove ${person.name} from your book?`))) return;
     const supabase = createClient();
     const { error } = await supabase.from('people_directory').delete().eq('id', person.id);
     if (error) { toast.error(error.message); return; }

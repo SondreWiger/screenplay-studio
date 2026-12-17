@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/components/TranslationProvider';
 import type { SidebarSection, SidebarNavItem } from '@/lib/types';
 import type { SaveScope } from '@/hooks/useSidebarLayout';
+import { askConfirm } from '@/lib/confirm';
 
 interface Props {
   sections: SidebarSection[];
@@ -140,7 +141,7 @@ export default function SidebarCustomiser({ sections: initialSections, onClose, 
   };
 
   const handleReset = async (scope: SaveScope) => {
-    if (!confirm(`Reset ${scope === 'user-project' ? 'this project' : scope === 'user-global' ? 'global' : 'project default'} layout?`)) return;
+    if (!(await askConfirm(`Reset ${scope === 'user-project' ? 'this project' : scope === 'user-global' ? 'global' : 'project default'} layout?`))) return;
     await onReset(scope);
     onClose();
   };

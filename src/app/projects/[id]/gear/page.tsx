@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import type { ShootGear, GearCategory, GearOwnership, GearStatus } from '@/lib/types';
 import { GEAR_CATEGORIES } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 // Constants
 const OWNERSHIP_LABEL: Record<GearOwnership, string> = {
@@ -117,7 +118,7 @@ export default function GearPage({ params }: { params: { id: string } }) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this gear item?')) return;
+    if (!(await askConfirm('Delete this gear item?'))) return;
     setDeletingId(id);
     const supabase = createClient();
     const { error } = await supabase.from('shoot_gear').delete().eq('id', id);

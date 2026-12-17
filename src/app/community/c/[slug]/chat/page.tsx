@@ -9,6 +9,7 @@ import { Button, Input, Modal, Avatar, LoadingSpinner, toast } from '@/component
 import { cn, formatTime } from '@/lib/utils';
 import type { CommunityChannel, CommunityMessage, SubCommunityMemberRole } from '@/lib/types';
 import { FormattedChatText } from '@/components/FormattedChatText';
+import { askConfirm } from '@/lib/confirm';
 
 type RichMessage = CommunityMessage & {
   author: { id: string; full_name: string | null; avatar_url: string | null; username: string | null } | null;
@@ -230,7 +231,7 @@ function CommunityChatUI({
   };
 
   const deleteMessage = async (id: string) => {
-    if (!confirm('Delete this message?')) return;
+    if (!(await askConfirm('Delete this message?'))) return;
     await supabase.from('community_messages').update({ is_deleted: true }).eq('id', id);
   };
 
@@ -274,7 +275,7 @@ function CommunityChatUI({
 
   const deleteChannel = async () => {
     if (!activeChannel) return;
-    if (!confirm(`Delete #${activeChannel.name} and all its messages?`)) return;
+    if (!(await askConfirm(`Delete #${activeChannel.name} and all its messages?`))) return;
     await supabase.from('community_channels').delete().eq('id', activeChannel.id);
     const remaining = channels.filter(c => c.id !== activeChannel.id);
     setChannels(remaining);

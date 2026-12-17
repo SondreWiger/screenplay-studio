@@ -6,6 +6,7 @@ import { toast } from '@/components/ui';
 import { createClient } from '@/lib/supabase/client';
 import { useTranslation } from '@/components/TranslationProvider';
 import type { QuoteGroup, QuoteGroupMember } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 interface GroupManagerProps {
   isOpen: boolean;
@@ -140,7 +141,7 @@ export function GroupManager({ isOpen, onClose, onGroupChange }: GroupManagerPro
   };
 
   const handleDelete = async (groupId: string) => {
-    if (!confirm('Delete this group? Quotes in this group will be unlinked.')) return;
+    if (!(await askConfirm('Delete this group? Quotes in this group will be unlinked.'))) return;
     try {
       const res = await fetch(`/api/quote-groups/${groupId}`, { method: 'DELETE' });
       const json = await res.json();
@@ -177,7 +178,7 @@ export function GroupManager({ isOpen, onClose, onGroupChange }: GroupManagerPro
   };
 
   const handleRemoveMember = async (memberId: string) => {
-    if (!confirm('Remove this member?')) return;
+    if (!(await askConfirm('Remove this member?'))) return;
     try {
       const res = await fetch(`/api/quote-groups/${selectedGroup!.id}/members/${memberId}`, {
         method: 'DELETE',

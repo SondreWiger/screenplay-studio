@@ -1,0 +1,6 @@
+Contact: mailto:security@screenplaystudio.fun
+Expires: 2027-12-31T23:00:00.000Z
+Policy: https://screenplaystudio.fun/legal/security
+Acknowledgments: https://screenplaystudio.fun/trust
+Preferred-Languages: en, no
+Canonical: https://screenplaystudio.fun/.well-known/security.txt

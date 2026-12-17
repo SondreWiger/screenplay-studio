@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button, Card, LoadingPage } from '@/components/ui';
+import { askConfirm } from '@/lib/confirm';
 
 interface LoginEntry {
   id: string;
@@ -178,7 +179,7 @@ export default function SecuritySettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
-    if (!confirm('Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.')) return;
+    if (!(await askConfirm('Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.'))) return;
     setDeletingAccount(true);
     setMessage(null);
     try {

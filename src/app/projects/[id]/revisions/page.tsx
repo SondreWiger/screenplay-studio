@@ -13,6 +13,7 @@ import { diffLines, snapshotToLines, type SnapshotElement } from '@/lib/scripts/
 import { PageTitle } from '@/components/projects/PageTitle';
 import { ProductionLockPanel } from '@/components/versioning/ProductionLockPanel';
 import { useProjectStore } from '@/lib/stores';
+import { askConfirm } from '@/lib/confirm';
 
 // Revisions (Diff Comparison) — free for everyone
 // Real snapshot-based revisions with side-by-side diff and restore.
@@ -194,7 +195,7 @@ export default function RevisionsPage() {
       toast('This revision has no snapshot data to restore', 'error');
       return;
     }
-    if (!confirm(`Restore revision v${rev.version} (${getColorName(rev.revision_color)})? This will replace ALL current script elements. A snapshot of the current state will be saved first.`)) return;
+    if (!(await askConfirm(`Restore revision v${rev.version} (${getColorName(rev.revision_color)})? This will replace ALL current script elements. A snapshot of the current state will be saved first.`))) return;
 
     setRestoring(rev.id);
     const supabase = createClient();

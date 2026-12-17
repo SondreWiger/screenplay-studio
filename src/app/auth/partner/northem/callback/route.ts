@@ -32,25 +32,30 @@ export async function GET(request: NextRequest) {
   if (!payload || payload.state !== state) return fail('Signing in with Northem did not complete. Try again.');
 
   const admin = createAdminSupabaseClient();
-  let email: string;
-  let companyId: string | null = null;
+  let account: { userId: string; email: string };
   try {
-    const account = await ensureAccount(admin, {
+    account = await ensureAccount(admin, {
       externalId: payload.sub, name: payload.name, email: payload.email, emailVerified: payload.email_verified, avatarUrl: payload.avatar_url, kind: 'person',
     });
-    email = account.email;
-    companyId = await syncCompany(admin, payload, account.userId);
   } catch (err) {
     console.error('[northem-suite] sign-in failed:', err instanceof Error ? err.message : err);
     return fail('Signing in with Northem did not complete. Try again.');
   }
 
-  let tokenHash: string;
-  try { tokenHash = await mintSignInToken(admin, email); } catch { return fail('Signing in with Northem did not complete. Try again.'); }
-
+  // Keeping the company in step and signing in don't depend on each other:
+  // run them side by side so opening the studio from the portal waits for
+  // the slower of the two, not both. syncCompany never throws.
   const supabase = createServerSupabaseClient();
-  const { error } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash: tokenHash });
-  if (error) return fail('Signing in with Northem did not complete. Try again.');
+  const signIn = async () => {
+    const tokenHash = await mintSignInToken(admin, account.email);
+    const { error } = await supabase.auth.verifyOtp({ type: 'magiclink', token_hash: tokenHash });
+    if (error) throw error;
+  };
+  const [companyId, signedIn] = await Promise.all([
+    syncCompany(admin, payload, account.userId),
+    signIn().then(() => true, () => false),
+  ]);
+  if (!signedIn) return fail('Signing in with Northem did not complete. Try again.');
 
   const requested = saved.next || '/dashboard';
   const next = /^\/(?!\/)[^@\\]*$/.test(requested) ? requested : '/dashboard';

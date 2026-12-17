@@ -8,6 +8,7 @@ import { useSubCommunity } from '@/lib/SubCommunityContext';
 import type { CommunityPost, CommunityCategory } from '@/lib/types';
 import { cn, timeAgo } from '@/lib/utils';
 import Link from 'next/link';
+import { askConfirm } from '@/lib/confirm';
 
 type PostCategory = { category: CommunityCategory };
 type RichPost = CommunityPost & {
@@ -69,7 +70,7 @@ export default function CommunityFeedPage() {
   };
 
   const deletePost = async (post: RichPost) => {
-    if (!isMod || !confirm('Delete this post?')) return;
+    if (!isMod || !(await askConfirm('Delete this post?'))) return;
     setDeletingId(post.id);
     const sb = createClient();
     await sb.from('community_posts').delete().eq('id', post.id);

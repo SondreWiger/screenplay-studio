@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { Button, Input, Modal, toast } from '@/components/ui';
 import type { OrgPipelineStage, Project, Profile } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 interface Props {
   companyId: string;
@@ -46,7 +47,7 @@ export function OrgPipeline({ companyId, canManage }: Props) {
   };
 
   const deleteStage = async (id: string) => {
-    if (!confirm('Delete this stage? Its projects move to "Not staged".')) return;
+    if (!(await askConfirm('Delete this stage? Its projects move to "Not staged".'))) return;
     const { error } = await supabase.from('org_pipeline_stages').delete().eq('id', id);
     if (error) toast.error(`Couldn't delete the stage: ${error.message}`);
     else load();

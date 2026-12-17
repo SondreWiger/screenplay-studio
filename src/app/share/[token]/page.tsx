@@ -357,11 +357,14 @@ export default function ShareViewerPage({ params }: { params: { token: string } 
               {link.name || 'Shared via Screenplay Studio'}
             </p>
           </div>
+          {/* Every shared link is read by people who write too: make the way in obvious. */}
           <a
-            href="https://screenplaystudio.fun"
-            className="hidden sm:inline text-xs text-gray-500 hover:text-gray-300 transition-colors shrink-0"
+            href="/?utm_source=share&utm_medium=shared_link"
+            className="text-xs font-semibold text-white px-3 py-2 rounded shrink-0"
+            style={{ background: '#FF5F1F' }}
           >
-            Screenplay Studio
+            <span className="hidden sm:inline">Write yours free</span>
+            <span className="sm:hidden">Free</span>
           </a>
         </div>
 
@@ -520,6 +523,13 @@ export default function ShareViewerPage({ params }: { params: { token: string } 
             <p className="text-gray-400 text-sm">This link doesn&apos;t have any viewable content yet.</p>
           </div>
         )}
+        <aside className="mt-16 border-t border-white/10 pt-8 pb-4 text-center">
+          <p className="text-xs uppercase tracking-[0.12em] text-gray-500 mb-2">Made with Screenplay Studio</p>
+          <p className="text-sm text-gray-300 mb-4">Free screenwriting and production planning. No project limits, no watermark.</p>
+          <a href="/auth/register?utm_source=share&utm_medium=shared_link" className="inline-block text-sm font-semibold text-white px-4 py-2.5 rounded" style={{ background: '#FF5F1F' }}>
+            Start writing free →
+          </a>
+        </aside>
       </main>
     </div>
   );

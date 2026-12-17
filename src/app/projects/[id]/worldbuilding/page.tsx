@@ -7,6 +7,7 @@ import { Button, Input, Textarea, Card } from '@/components/ui';
 import { WorldEntity, WorldEntityCategory, WorldEntityRelationship } from '@/lib/types';
 
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 const CATEGORIES: { value: WorldEntityCategory; label: string; icon: string }[] = [
   { value: 'lore', label: 'Lore', icon: 'book' },
@@ -102,7 +103,7 @@ export default function WorldbuildingPage({ params }: { params: { id: string } }
   
   const handleDeleteEntity = async (id: string) => {
     if (!canEdit) return;
-    if (!confirm('Are you sure you want to delete this entity?')) return;
+    if (!(await askConfirm('Are you sure you want to delete this entity?'))) return;
     
     setEntities(prev => prev.filter(e => e.id !== id));
     if (selectedEntityId === id) setSelectedEntityId(null);

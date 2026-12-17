@@ -1,7 +1,8 @@
+import { siteUrl } from '@/lib/site-url';
 import { Metadata } from 'next';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = siteUrl();
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const supabase = createServerSupabaseClient();

@@ -1,7 +1,8 @@
+import { siteUrl } from '@/lib/site-url';
 import { Metadata } from 'next';
 import { createClient } from '@supabase/supabase-js';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://screenplaystudio.fun';
+const BASE_URL = siteUrl();
 
 function getSupabase() {
   return createClient(

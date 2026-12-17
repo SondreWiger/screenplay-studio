@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { StageCue, StageCueType } from '@/lib/types';
 import { STAGE_CUE_TYPE_CONFIG } from '@/lib/types';
 import { PageTitle } from '@/components/projects/PageTitle';
+import { askConfirm } from '@/lib/confirm';
 
 const CUE_TYPES = Object.keys(STAGE_CUE_TYPE_CONFIG) as StageCueType[];
 
@@ -88,7 +89,7 @@ export default function CuePage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Delete this cue?')) return;
+    if (!(await askConfirm('Delete this cue?'))) return;
     const supabase = createClient();
     await supabase.from('stage_cues').delete().eq('id', id);
     fetchCues();

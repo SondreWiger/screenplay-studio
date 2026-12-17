@@ -11,6 +11,7 @@ import type {
   ShootGear, ScriptElement,
 } from '@/lib/types';
 import { GEAR_CATEGORIES } from '@/lib/types';
+import { askConfirm } from '@/lib/confirm';
 
 // Status helpers
 const DAY_STATUS_LABEL: Record<ShootDayStatus, string> = {
@@ -148,7 +149,7 @@ export default function SchedulePackPage({ params }: { params: { id: string } })
   };
 
   const handleDeleteDay = async (dayId: string) => {
-    if (!confirm('Delete this shoot day and all its scene/cast assignments?')) return;
+    if (!(await askConfirm('Delete this shoot day and all its scene/cast assignments?'))) return;
     const supabase = createClient();
     await supabase.from('shoot_days').delete().eq('id', dayId);
     setDays(prev => prev.filter(d => d.id !== dayId));

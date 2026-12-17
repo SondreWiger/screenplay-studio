@@ -22,6 +22,7 @@ import { XPBar } from '@/components/XPBar';
 import { useTranslation } from '@/components/TranslationProvider';
 import { DesktopSettingsTab } from '@/components/settings/DesktopSettingsTab';
 import { useDesktop } from '@/hooks/useDesktop';
+import { askConfirm } from '@/lib/confirm';
 
 
 function InsiderProgramCard() {
@@ -1071,7 +1072,9 @@ export default function UserSettingsPage() {
 
     if (error) {
       console.error('Company creation error:', error.message, error.details, error.hint, error.code);
-      toast.error(`Failed to create company: ${error.message}`);
+      toast.error(error.code === '23505' && /slug/.test(error.message)
+        ? 'That company URL is already taken. Try another one.'
+        : `Failed to create company: ${error.message}`);
       setCreatingCompany(false);
       return;
     }
@@ -1786,7 +1789,7 @@ export default function UserSettingsPage() {
                 {t('settings.delete_desc')}
               </p>
               <Button variant="danger" onClick={async () => {
-                if (!confirm('Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.')) return;
+                if (!(await askConfirm('Are you sure you want to permanently delete your account and all associated data? This action cannot be undone.'))) return;
                 try {
                   const res = await fetch('/api/user/delete-account', { method: 'POST' });
                   const data = await res.json();

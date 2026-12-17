@@ -34,6 +34,7 @@ import { isElectronMode, isLocalMode } from '@/lib/supabase/electron-client';
 import { cacheRows, getCachedProjects } from '@/lib/offline/db';
 import { renameProject, deleteProject } from '@/lib/project-actions';
 import { RenameDialog, DeleteProjectDialog } from '@/components/projects/ManageControls';
+import { askConfirm } from '@/lib/confirm';
 
 const WritingGoalWidget = dynamic(() => import('@/components/WritingGoalWidget').then(m => ({ default: m.WritingGoalWidget })), { ssr: false });
 
@@ -381,7 +382,7 @@ function DashboardContent() {
   };
 
   const deleteFolder = async (id: string) => {
-    if (!confirm(t('dashboard.delete_folder'))) return;
+    if (!(await askConfirm(t('dashboard.delete_folder')))) return;
     const supabase = createClient();
     // Deleting the folder row triggers ON DELETE SET NULL in user_project_folder_assignments,
     // so assignments are automatically cleared — no need to touch projects directly.

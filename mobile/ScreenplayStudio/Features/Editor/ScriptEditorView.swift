@@ -259,7 +259,17 @@ struct ScriptEditorView: View {
         StudioTopBar(
             title: scriptTitle,
             subtitle: nil,
-            accessory: AnyView(SaveStatusLabel(state: model.saveState)),
+            accessory: AnyView(HStack(spacing: 8) {
+                // Production lock: numbers and pages frozen, edits become the open colour's pages.
+                if let revision = model.openRevision {
+                    Text("Locked · \(revision)")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                        .accessibilityLabel("Production locked. Edits go into the \(revision) pages.")
+                }
+                SaveStatusLabel(state: model.saveState)
+            }),
             showsBack: true,
             onBack: nil
         ) {

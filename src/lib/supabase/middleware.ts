@@ -257,14 +257,17 @@ export async function updateSession(request: NextRequest) {
     // If the network is unavailable, we treat the user as unauthenticated
     // but allow the page to render (client-side auth will handle it).
     try {
-      const getUserPromise = supabase.auth.getUser();
+      // getClaims checks the token's signature locally against the project's
+      // published signing keys (cached), so ordinary navigation and prefetches
+      // skip the Auth round trip. On the legacy shared-secret keys it falls
+      // back to the same getUser call as before.
+      const claimsPromise = supabase.auth.getClaims();
       const timeoutPromise = new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error('getUser timeout')), 3000)
       );
-      const {
-        data: { user: authUser },
-      } = await Promise.race([getUserPromise, timeoutPromise]);
-      user = authUser;
+      const { data } = await Promise.race([claimsPromise, timeoutPromise]);
+      const sub = data?.claims?.sub;
+      user = typeof sub === 'string' ? { id: sub } : null;
     } catch {
       // Network timeout or error — proceed without auth.
       // Client-side auth (useAuth) will handle offline restoration.
