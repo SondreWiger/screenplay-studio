@@ -4,7 +4,7 @@ import { updateSession } from '@/lib/supabase/middleware';
 // Paths that are entirely public — skip session refresh to avoid
 // an unnecessary Supabase roundtrip for unauthenticated visitors.
 const PUBLIC_PREFIXES = [
-  '/about', '/roadmap', '/blog', '/legal', '/changelog', '/press', '/testimonials',
+  '/about', '/roadmap', '/trust', '/blog', '/legal', '/changelog', '/press', '/testimonials',
   '/feedback', '/contribute', '/licenses', '/sitemap-visual', '/compare',
   '/translations', '/tutorials', '/quotes', '/api/rss', '/api/og', '/mcp/',
 ];
@@ -17,6 +17,9 @@ function isPublicPath(pathname: string): boolean {
   if (pathname === '/api/mcp') return true;
   // The Northem portal's signed server-to-server team calls (same reasoning).
   if (pathname === '/api/northem/team') return true;
+  // App Store and Google Play notifications come from a few shared server IPs;
+  // the routes verify Apple's signature / Google's state themselves.
+  if (pathname === '/api/webhooks/app-store' || pathname === '/api/webhooks/google-play') return true;
   return PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 }
 

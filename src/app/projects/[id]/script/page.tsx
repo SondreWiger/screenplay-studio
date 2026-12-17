@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback, memo, useMemo, Fragment } from 'react';
+import { useEffect, useState, useRef, useCallback, memo, useMemo, useDeferredValue, Fragment } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
@@ -40,10 +40,13 @@ import {
   serializeVersionConfig,
   deserializeVersionConfig,
 } from '@/lib/versioning';
-import { paginateScript, type PaginatedPage } from '@/lib/screenplay-paginator';
+import { paginateScript } from '@/lib/screenplay-paginator';
 import { createScriptDraft, draftStampText, draftStampCSS, draftQrHTML, draftQrCSS } from '@/lib/scripts/drafts';
 import { PRINT_REFLOW_SCRIPT, printReflowCSS } from '@/lib/scripts/print-reflow';
 import { logWork } from '@/lib/work-tracker';
+import { numberLockedScenes, revisionSet, type LockedPage } from '@/lib/pager/lock';
+import { pageIndex, groupPages } from '@/lib/pager/editor';
+import type { PageLayout } from '@/lib/pager/layout';
 
 // Display Settings — persisted in localStorage
 interface DisplaySettings {
@@ -883,6 +886,8 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
     setShowSaveDraftModal(true);
   };
 
+  // Freeze editing (read-only for everyone). Not the production lock: that one
+  // freezes scene numbers and pages, lives on the Revisions page, and is Pro.
   const handleToggleLock = async () => {
     if (!currentScript || !canLock) return;
     const supabase = createClient();
@@ -890,9 +895,9 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
     const { error } = await supabase.from('scripts').update({
       locked: newLocked,
       locked_by: newLocked ? user?.id : null,
-      locked_at: newLocked ? new Date().toISOString() : null,
     }).eq('id', currentScript.id);
-    if (!error) setCurrentScript({ ...currentScript, locked: newLocked });
+    if (error) { toast.error(newLocked ? 'Could not freeze the script' : 'Could not unfreeze the script'); return; }
+    setCurrentScript({ ...currentScript, locked: newLocked });
   };
 
   const handleSetRevisionColor = async (color: import('@/lib/types').RevisionColor) => {
@@ -1054,19 +1059,42 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
   // Paginate elements into hard pages using the shared screenplay-paginator.
   // Returns both the ordered pages array (for rendering) and a quick-lookup map.
   const scriptPageSize = (currentProject?.page_size as 'letter' | 'a4') || 'letter';
-  const paginatorResult = useMemo(
-    () => paginateScript(elements, scriptPageSize),
-    [elements, scriptPageSize],
+  // Screenplays use the one 4.0 pager (Final Draft rules, locked A-pages), the same
+  // one the server prints with, so the pages here are the pages everyone gets.
+  // It runs on a deferred copy of the script so typing never waits for it.
+  const usesFinalDraftPager = !isAudioDrama && !isStagePlay && !isComic;
+  const deferredElements = useDeferredValue(elements);
+  const lockedPages = (currentScript?.locked_at ? (currentScript as { locked_pages?: LockedPage[] | null }).locked_pages : null) ?? null;
+  const lockedLayout = (currentScript as { locked_layout?: PageLayout | null } | null)?.locked_layout ?? null;
+  const fdIndex = useMemo(
+    () => (usesFinalDraftPager ? pageIndex(deferredElements, scriptPageSize, lockedPages ? { pages: lockedPages, layout: lockedLayout } : null) : null),
+    [usesFinalDraftPager, deferredElements, scriptPageSize, lockedPages, lockedLayout],
   );
+  const paginatorResult = useMemo(() => {
+    if (fdIndex) {
+      const r = groupPages(elements, fdIndex);
+      return { pages: r.pages, elementPageMap: r.elementPageMap, elementPageLabel: r.elementPageLabel as Record<string, string> | null, pageCount: r.pageCount };
+    }
+    const r = paginateScript(elements, scriptPageSize);
+    return { pages: r.pages.map((p) => ({ ...p, label: String(p.pageNum) })), elementPageMap: r.elementPageMap, elementPageLabel: null as Record<string, string> | null, pageCount: r.pages.length };
+  }, [fdIndex, elements, scriptPageSize]);
   const elementPages = paginatorResult.elementPageMap;
+  const elementPageLabels = paginatorResult.elementPageLabel;
 
   const sceneHeadings = elements.filter((e) => e.element_type === 'scene_heading');
   const chapterMarkers = elements.filter((e) => e.element_type === 'chapter_marker');
   const actBreaks = elements.filter((e) => e.element_type === 'act_break');
 
   // Map scene_heading element IDs → sequential scene number (use existing scene_number if set, otherwise auto-index)
+  // Production-locked: numbers are frozen, new scenes get A-numbers (12A) the way the server prints them.
+  const productionLocked = !!currentScript?.locked_at;
   const sceneNumberMap = useMemo(() => {
     const map: Record<string, string> = {};
+    if (productionLocked) {
+      const numbered = numberLockedScenes(elements.map((e) => ({ id: e.id, type: e.element_type as string, sceneNumber: e.scene_number || null })));
+      for (const e of numbered) if (e.type === 'scene_heading' && e.sceneNumber) map[e.id] = e.sceneNumber;
+      return map;
+    }
     let autoIndex = 0;
     for (const el of elements) {
       if (el.element_type === 'scene_heading') {
@@ -1075,7 +1103,7 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
       }
     }
     return map;
-  }, [elements]);
+  }, [elements, productionLocked]);
 
   // Comic: map comic_page IDs → page number, comic_panel IDs → panel number (within current page)
   const comicNumberMap = useMemo(() => {
@@ -1095,7 +1123,7 @@ export default function ScriptEditorPage({ params }: { params: { id: string } })
     return map;
   }, [elements]);
 
-  const totalPages = paginatorResult.pages.length || 1;
+  const totalPages = paginatorResult.pageCount || 1;
 
   // Auto-track pages written per session
   // Captures the page count when the user first lands on the script, then
@@ -2289,7 +2317,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                   ? 'text-amber-400 bg-amber-400/10 hover:bg-amber-400/20'
                   : 'text-surface-500 hover:text-white hover:bg-surface-800/80'
               )}
-              title={currentScript.locked ? 'Script locked — click to unlock' : 'Lock script (prevent edits)'}
+              title={currentScript.locked ? 'Editing is frozen — click to allow edits again' : 'Freeze editing (read-only for everyone)'}
             >
               {currentScript.locked ? (
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
@@ -2298,8 +2326,8 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
               )}
             </button>
           )}
-          {/* Revision Colour Picker */}
-          {currentScript && (
+          {/* Revision Colour Picker (production-locked scripts take the colour of the open revision set) */}
+          {currentScript && !productionLocked && (
             <div className="relative">
               <button
                 ref={revisionColorPickerRef}
@@ -2530,11 +2558,26 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
           <div className="flex items-center gap-2 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 no-print">
             <svg className="w-4 h-4 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
             <span className="text-xs text-amber-300 flex-1">
-              Script is <strong>locked</strong> — editing is disabled.
-              {canLock && <span className="ml-1 opacity-70">Use the lock button in the toolbar to unlock.</span>}
+              Editing is <strong>frozen</strong> for everyone.
+              {canLock && <span className="ml-1 opacity-70">Use the padlock in the toolbar to allow edits again.</span>}
             </span>
           </div>
         )}
+
+        {/* Production lock: writing goes on, every change lands in the open revision set */}
+        {productionLocked && !currentScript?.locked && !zenMode && (() => {
+          const set = revisionSet(currentScript?.revision_set ?? 1);
+          return (
+            <div className="flex items-center gap-3 px-4 py-2 border-b border-surface-800 bg-surface-900/60 no-print">
+              <span className="w-2.5 h-2.5 shrink-0 border border-surface-600" style={{ background: REVISION_COLOR_HEX[set.color] || '#fff' }} />
+              <span className="text-xs text-surface-300 flex-1">
+                <span className="font-mono uppercase tracking-[0.06em] text-surface-500 mr-2">Production lock</span>
+                Scene numbers and pages are frozen. Changes go into the <strong className="text-white">{set.label}</strong> pages.
+              </span>
+              <Link href={`/projects/${currentProject?.id ?? ''}/revisions`} className="text-xs font-medium text-brand-400 hover:text-brand-300 shrink-0">Revisions →</Link>
+            </div>
+          );
+        })()}
 
         {/* Document */}
         <div ref={scrollContainerRef} className={cn(
@@ -2722,7 +2765,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
             </div>
           ) : (
             <>
-              {paginatorResult.pages.map((page: PaginatedPage, pageIdx: number) => {
+              {paginatorResult.pages.map((page, pageIdx: number) => {
                 // When a search is active, check if this page has any matching elements
                 const pageHasVisible = !searchQuery || page.elements.some(
                   (el) => !collapsedElementIds.has(el.id) && (el.content || '').toLowerCase().includes(searchQuery.toLowerCase()),
@@ -2737,7 +2780,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                         'text-center text-[11px] font-screenplay select-none pointer-events-none py-1',
                         darkMode ? 'text-surface-500' : 'text-gray-400',
                       )}>
-                        {page.pageNum}.
+                        {page.label}.
                       </div>
                     )}
                     <div
@@ -2799,7 +2842,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                             characterNames={characterNames}
                             isHighlighted={searchQuery !== '' && (element.content || '').replace(/<[^>]*>/g, '').toLowerCase().includes(searchQuery.toLowerCase())}
                             showPageBreak={false}
-                            pageNumber={elementPages[element.id]}
+                            pageNumber={elementPageLabels?.[element.id] ?? elementPages[element.id]}
                             onFocused={(type) => setActiveElementType(type)}
                             collaborators={collabMap[element.id] || NO_COLLABORATORS}
                             projectId={params.id}
@@ -2851,7 +2894,7 @@ $ SPONSOR: Bored VPN - Get 60% off with code...`}
                         'text-right text-[10pt] font-screenplay select-none pointer-events-none pt-4',
                         darkMode ? 'text-surface-500' : 'text-gray-400',
                       )}>
-                        {page.pageNum}.
+                        {page.label}.
                       </div>
                     )}
                     </div>
@@ -3814,7 +3857,7 @@ interface LineEditorProps {
   characterNames: string[];
   isHighlighted: boolean;
   showPageBreak: boolean;
-  pageNumber?: number;
+  pageNumber?: number | string;
   onFocused: (type: ScriptElementType) => void;
   collaborators: CollabCursor[];
   projectId: string;

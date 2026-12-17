@@ -249,4 +249,5 @@ enum SettingsRoute: Hashable {
     case writing
     case projectTools
     case diagnostics
+    case pro
 }

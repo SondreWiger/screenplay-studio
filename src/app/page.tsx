@@ -916,6 +916,7 @@ export default async function LandingPage() {
                 ['Blog', '/blog'],
                 ['Changelog', '/changelog'],
                 ['Roadmap', '/roadmap'],
+                ['Trust', '/trust'],
                 ['Tools', '/tools'],
               ].map(([label, href]) => (
                 <a

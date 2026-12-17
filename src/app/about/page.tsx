@@ -307,7 +307,7 @@ export default async function AboutPage() {
             <Link href="/legal/terms" className="text-xs text-white/45 hover:text-white/50 transition-colors">Terms</Link>
             <span className="text-white/10">·</span>
             <a
-              href="https://development.northem.no/"
+              href="https://dev.northem.group/"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] uppercase tracking-[0.04em] transition-colors text-brand-500/60 hover:text-brand-500"

@@ -77,3 +77,22 @@ ALTER TABLE projects ADD COLUMN pro_enabled boolean DEFAULT false;
 ALTER TABLE profiles ADD COLUMN is_pro boolean DEFAULT false;
 GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO authenticated;
+
+-- Pro (rule 5): the parts of profiles and subscriptions that store purchases touch.
+DO $$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+ALTER TABLE profiles ADD COLUMN pro_since timestamptz;
+CREATE TABLE subscriptions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  plan text NOT NULL DEFAULT 'pro',
+  status text NOT NULL DEFAULT 'active',
+  billing_cycle text NOT NULL DEFAULT 'yearly',
+  price_cents integer NOT NULL DEFAULT 20000,
+  currency text NOT NULL DEFAULT 'usd',
+  current_period_start timestamptz NOT NULL DEFAULT now(),
+  current_period_end timestamptz NOT NULL DEFAULT (now() + interval '1 year'),
+  cancel_at_period_end boolean NOT NULL DEFAULT false,
+  payment_method text DEFAULT 'dev_bypass',
+  metadata jsonb DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now());

@@ -20,7 +20,8 @@ describe('production lock', () => {
     await as(db, U.owner);
     await lock();
     const s = await one<{ locked: boolean; revision_set: number }>(`SELECT locked, revision_set FROM scripts`);
-    expect(s).toMatchObject({ locked: true, revision_set: 1 });
+    // A production lock freezes pages, not the writing.
+    expect(s).toMatchObject({ locked: false, revision_set: 1 });
     expect(await one(`SELECT set_number, label FROM script_revision_sets`)).toMatchObject({ set_number: 0, label: 'White (locked)' });
     await expect(lock()).rejects.toThrow(/already locked/);
   });

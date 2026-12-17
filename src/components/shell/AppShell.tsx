@@ -390,7 +390,7 @@ function ShellFooter({ isElectron }: { isElectron: boolean }) {
               <Link key={l.href} href={l.href} className="transition-colors hover:text-white">{l.label}</Link>
             ),
           )}
-          <a href="https://development.northem.no/" target="_blank" rel="noopener noreferrer" className="text-brand-500/60 transition-colors hover:text-brand-400">
+          <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer" className="text-brand-500/60 transition-colors hover:text-brand-400">
             Northem Development ♥
           </a>
         </nav>

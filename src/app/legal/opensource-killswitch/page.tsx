@@ -194,7 +194,7 @@ export default function OpensourceKillswitchPage() {
             <p className="mt-2">Legal Department</p>
             <p>Email: <a href="mailto:legal@screenplaystudio.fun" className="text-red-400 hover:text-red-300 transition-colors">legal@screenplaystudio.fun</a></p>
             <p className="mt-2">
-              <a href="https://development.northem.no/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">development.northem.no</a>
+              <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer" className="text-red-400 hover:text-red-300 transition-colors">dev.northem.group</a>
             </p>
           </div>
 
