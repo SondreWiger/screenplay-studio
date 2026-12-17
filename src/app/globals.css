@@ -1900,3 +1900,20 @@ html.desktop :is(nav, aside, header) :is(input, textarea, [contenteditable="true
 @media (prefers-reduced-motion: reduce) {
   .page-cascade > * > * { animation: none; }
 }
+
+/* Landing motion (src/components/landing/motion.tsx): CSS only, content is never
+   hidden waiting for JavaScript. */
+@keyframes lp-rise { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes lp-fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.lp-rise { animation: lp-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@supports (animation-timeline: view()) {
+  .lp-reveal { animation: lp-fade-up linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-rise, .lp-reveal { animation: none; }
+}
+@keyframes lp-preview-in { from { opacity: 0; transform: perspective(1600px) translateY(40px) rotateX(8deg); } to { opacity: 1; transform: none; } }
+@keyframes lp-cursor { 0%, 100% { left: 62%; top: 30%; } 33% { left: 70%; top: 52%; } 66% { left: 58%; top: 64%; } }
+.lp-preview { animation: lp-preview-in 1s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.lp-cursor { animation: lp-cursor 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .lp-preview, .lp-cursor { animation: none; } }

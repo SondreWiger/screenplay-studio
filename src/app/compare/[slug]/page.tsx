@@ -13,9 +13,14 @@ export function generateStaticParams() {
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const c = competitor(params.slug);
   if (!c) return {};
-  const title = `Free ${c.name} alternative: Screenplay Studio vs ${c.name}`;
-  const description = `Looking for a free ${c.name} alternative? Compare price, free-plan limits and production tools, and move your script across in a few minutes.`;
-  const og = `${siteUrl()}/api/og?title=${encodeURIComponent(`vs ${c.name}`)}&subtitle=${encodeURIComponent(`A free ${c.name} alternative`)}`;
+  // A free tool can't be undercut on price; the pitch is what it leaves out.
+  const title = c.openSource
+    ? `Screenplay Studio vs ${c.name}: free, with co-writing and production tools`
+    : `Free ${c.name} alternative: Screenplay Studio vs ${c.name}`;
+  const description = c.openSource
+    ? `${c.name} is a free, open-source desktop editor. Compare it with Screenplay Studio: live co-writing, every device, breakdowns, schedules and sides, also free.`
+    : `Looking for a free ${c.name} alternative? Compare price, free-plan limits and production tools, and move your script across in a few minutes.`;
+  const og = `${siteUrl()}/api/og?title=${encodeURIComponent(`vs ${c.name}`)}&subtitle=${encodeURIComponent(c.openSource ? 'Free, with the whole production' : `A free ${c.name} alternative`)}`;
   return {
     title,
     description,
@@ -39,7 +44,7 @@ export default function VsPage({ params }: { params: { slug: string } }) {
   if (!c) notFound();
   const others = COMPETITORS.filter((o) => o.slug !== c.slug);
   const faq = [
-    { q: `Is Screenplay Studio really a free ${c.name} alternative?`, a: `Yes. Writing, collaboration and every export format are free with no project limit. ${c.name}'s free option: ${c.freePlan}` },
+    { q: c.openSource ? `Is Screenplay Studio free like ${c.name}?` : `Is Screenplay Studio really a free ${c.name} alternative?`, a: `Yes. Writing, collaboration and every export format are free with no project limit. ${c.name}'s free option: ${c.freePlan}` },
     { q: `Can I open my ${c.name} scripts?`, a: c.switchSteps.join(' ') },
     { q: 'Can I still send an .fdx to a producer?', a: 'Yes. Export to Final Draft (.fdx) from any project, as often as you like, on the free plan.' },
   ];
@@ -52,7 +57,7 @@ export default function VsPage({ params }: { params: { slug: string } }) {
         </nav>
 
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-4" style={{ color: ORANGE }}>
-          Free {c.name} alternative
+          {c.openSource ? `${c.name} alternative` : `Free ${c.name} alternative`}
         </p>
         <h1 className="text-4xl sm:text-6xl font-black uppercase leading-[0.9] mb-6" style={{ letterSpacing: '-0.04em' }}>
           Screenplay Studio<br /><span className="text-white/35">vs {c.name}</span>

@@ -20,7 +20,29 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
+// The home page is static, so the redirects it used to make itself happen here,
+// from cookies and the user agent alone (no network): the desktop app and
+// local-mode users never see the marketing page.
+function homeRedirect(request: NextRequest): NextResponse | null {
+  const c = request.cookies;
+  let to: string | null = null;
+  if ((request.headers.get('user-agent') || '').includes('Electron')) {
+    to = c.get('ss-onboarding-completed')?.value === '1' ? '/dashboard' : '/desktop-onboarding';
+  } else if (c.get('ss-local-mode')?.value === '1') {
+    to = '/dashboard';
+  }
+  if (!to) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = to;
+  url.search = '';
+  return NextResponse.redirect(url);
+}
+
 export async function middleware(request: NextRequest) {
+  if (request.nextUrl.pathname === '/') {
+    const r = homeRedirect(request);
+    if (r) return r;
+  }
   if (isPublicPath(request.nextUrl.pathname)) {
     return NextResponse.next();
   }

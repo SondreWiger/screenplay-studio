@@ -1,3 +1,4 @@
+import { FREE_TOOLS } from '@/lib/free-tools';
 import { siteUrl } from '@/lib/site-url';
 import { COMPETITORS } from '@/lib/competitors';
 import { MetadataRoute } from 'next';
@@ -42,12 +43,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/compare`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
     ...COMPETITORS.map((c) => ({ url: `${BASE_URL}/compare/${c.slug}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.8 })),
     { url: `${BASE_URL}/tools`, lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
-    ...['pdf-to-fdx', 'pdf-to-fountain', 'fdx-to-fountain', 'fountain-to-fdx', 'page-count', 'character-report', 'scene-list', 'slates']
-      .map((t) => ({ url: `${BASE_URL}/tools/${t}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
+    ...FREE_TOOLS.map(({ slug: t }) => ({ url: `${BASE_URL}/tools/${t}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 })),
     { url: `${BASE_URL}/learn`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
     ...['script-editor', 'worldbuilding', 'beat-board', 'shot-list', 'call-sheets', 'budget', 'keybinds']
       .map((t) => ({ url: `${BASE_URL}/learn/${t}`, lastModified: now, changeFrequency: 'monthly' as const, priority: 0.5 })),
     { url: `${BASE_URL}/download`, lastModified: now, changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${BASE_URL}/llms.txt`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
     { url: `${BASE_URL}/support`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE_URL}/feedback`, lastModified: now, changeFrequency: 'daily', priority: 0.5 },
     { url: `${BASE_URL}/blog`, lastModified: now, changeFrequency: 'daily', priority: 0.7 },

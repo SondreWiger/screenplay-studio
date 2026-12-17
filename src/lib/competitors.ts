@@ -15,6 +15,8 @@ export type Competitor = {
   /** How to bring a script across, in order. */
   switchSteps: string[];
   checked: string;
+  /** Free, open-source tools: the page compares scope, not price. */
+  openSource?: boolean;
 };
 
 export const COMPETITORS: Competitor[] = [
@@ -112,6 +114,56 @@ export const COMPETITORS: Competitor[] = [
       'Export your script from Celtx as PDF or Final Draft.',
       'Create a free Screenplay Studio account and import it into a new project.',
       'Tag your breakdown and build the schedule in the same project, free.',
+    ],
+    checked: 'December 2026',
+  },
+  {
+    slug: 'fade-in',
+    name: 'Fade In',
+    price: '$89.99 one-time on the Mac App Store; the mobile app is sold separately',
+    tagline: 'A fast, fair-priced desktop editor, for one writer at a time.',
+    pros: [
+      'One payment, free updates for a long time',
+      'Quick, solid desktop app on Mac, Windows and Linux',
+      'Reads and writes .fdx and Fountain',
+      'Works fully offline',
+    ],
+    cons: [
+      'Co-writing is basic next to a shared live draft',
+      'The phone and tablet app is a separate purchase',
+      'No shot lists, schedules, budgets or sides for the crew',
+    ],
+    freePlan: 'A free demo with a watermark and a few projects.',
+    switchSteps: [
+      'In Fade In, export the script as Final Draft (.fdx) or Fountain.',
+      'Create a free Screenplay Studio account and import it into a new project.',
+      'Prefer to stay offline? Use the desktop app in local mode, no account needed.',
+    ],
+    checked: 'December 2026',
+  },
+  {
+    slug: 'scriptcraft',
+    name: 'ScriptCraft',
+    price: 'Free and open source (MIT or Apache-2.0)',
+    openSource: true,
+    tagline: 'ArtCraft’s new open-source desktop editor: promising, early, and offline-only.',
+    pros: [
+      'Free and open source, written in Rust',
+      'Fountain and .fdx files, no account, no cloud',
+      'Locked scene numbers and coloured revision pages',
+      'A command-line tool for scripted conversions',
+    ],
+    cons: [
+      'Alpha software: its README lists anchored comments and locked pages as not done yet',
+      'No live co-writing or shared notes',
+      'No phone or tablet app',
+      'Stops at the script: no breakdowns, shot lists, schedules or sides',
+    ],
+    freePlan: 'All of it is free; you build or download the desktop app yourself.',
+    switchSteps: [
+      'In ScriptCraft, save the script as Fountain (lossless) or .fdx.',
+      'Create a free Screenplay Studio account and import it into a new project.',
+      'Fountain goes both ways, so you can keep using both.',
     ],
     checked: 'December 2026',
   },

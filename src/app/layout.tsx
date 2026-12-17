@@ -98,11 +98,8 @@ export default function RootLayout({
         logo: `${baseUrl}/icon`,
         description: 'Professional screenwriting software for writers, filmmakers, and production teams.',
         foundingDate: '2024',
-        founder: { name: 'Sondre' },
-        sameAs: [
-          'https://github.com/anomalyco/screenplay-studio',
-          'https://x.com/screenplay_studio',
-        ],
+        founder: { '@type': 'Person', name: 'Sondre Wiger' },
+        parentOrganization: { '@type': 'Organization', name: 'Northem', url: 'https://northem.group' },
       },
       {
         '@type': 'WebSite',
@@ -111,21 +108,17 @@ export default function RootLayout({
         name: 'Screenplay Studio',
         description: 'Write screenplays, plan productions, and collaborate with your team.',
         publisher: { '@id': `${baseUrl}/#organization` },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate: `${baseUrl}/?q={search_term_string}`,
-          },
-          'query-input': 'required name=search_term_string',
-        },
       },
       {
         '@type': 'SoftwareApplication',
         '@id': `${baseUrl}/#software`,
         name: 'Screenplay Studio',
-        applicationCategory: 'Multimedia',
-        operatingSystem: 'Web',
+        url: baseUrl,
+        description: 'Free screenwriting software with live co-writing, scene breakdowns, shot lists, schedules and sides for the crew.',
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Web, macOS, Windows, Linux',
+        downloadUrl: `${baseUrl}/download`,
+        publisher: { '@id': `${baseUrl}/#organization` },
         offers: {
           '@type': 'Offer',
           price: '0',

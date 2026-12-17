@@ -1,69 +1,33 @@
-'use client';
+import type { CSSProperties, ReactNode } from 'react';
 
-import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+// Landing-page motion in plain CSS (see .lp-* in globals.css). These used to be
+// framer-motion components that rendered everything at opacity 0 until the JS
+// bundle had loaded and hydrated, so the headline - the page's largest paint -
+// waited on JavaScript. Now the HTML is visible as soon as it arrives; the
+// reveals run on scroll where the browser supports scroll-driven animations,
+// and nothing moves for people who ask for reduced motion.
 
-const EASE = [0.2, 0.8, 0.2, 1] as const;
-
-/** Fades content up the first time it scrolls into view. */
-export function Reveal({ children, className, delay = 0, y = 24 }: { children: ReactNode; className?: string; delay?: number; y?: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.7, delay, ease: EASE }}
-    >
-      {children}
-    </motion.div>
-  );
+/** Fades content up as it scrolls into view. */
+export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number; y?: number }) {
+  return <div className={`lp-reveal ${className ?? ''}`} style={delay ? ({ animationDelay: `${delay}s` } as CSSProperties) : undefined}>{children}</div>;
 }
 
 /** Children reveal one after another as the group scrolls into view. */
-export function RevealGroup({ children, className, stagger = 0.08 }: { children: ReactNode; className?: string; stagger?: number }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : 'hidden'}
-      whileInView="show"
-      viewport={{ once: true, margin: '-80px' }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: stagger } } }}
-    >
-      {children}
-    </motion.div>
-  );
+export function RevealGroup({ children, className }: { children: ReactNode; className?: string; stagger?: number }) {
+  return <div className={className}>{children}</div>;
 }
 
 export function RevealItem({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div
-      className={className}
-      variants={{ hidden: { opacity: 0, y: 20 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } } }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className={`lp-reveal ${className ?? ''}`}>{children}</div>;
 }
 
-/** The WRITE. PLAN. PRODUCE. display lines, rising in one after another. */
-export function HeroLines({ lines }: { lines: { text: string; className?: string; style?: React.CSSProperties }[] }) {
-  const reduce = useReducedMotion();
+/** The WRITE. PLAN. PRODUCE. display lines, rising in one after another on load. */
+export function HeroLines({ lines }: { lines: { text: string; className?: string; style?: CSSProperties }[] }) {
   return (
     <>
       {lines.map((l, i) => (
         <span key={l.text} className="block overflow-hidden pb-[0.04em]">
-          <motion.span
-            className={`block ${l.className ?? ''}`}
-            style={l.style}
-            initial={reduce ? false : { y: '105%' }}
-            animate={{ y: 0 }}
-            transition={{ duration: 0.9, delay: 0.1 + i * 0.12, ease: EASE }}
-          >
-            {l.text}
-          </motion.span>
+          <span className={`lp-rise block ${l.className ?? ''}`} style={{ ...l.style, animationDelay: `${0.1 + i * 0.12}s` }}>{l.text}</span>
         </span>
       ))}
     </>
