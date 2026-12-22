@@ -144,7 +144,7 @@ function CheckoutContent() {
             <h1 className="text-2xl font-bold text-white mb-2">Something went wrong</h1>
             <p className="text-surface-400 mb-2">{error}</p>
             <p className="text-xs text-surface-500 mb-6">
-              If you were charged, please contact support at support@screenplaystudio.dev
+              If you were charged, please contact support at support@screenplaystudio.fun
             </p>
             <div className="flex gap-3">
               <Button variant="secondary" className="flex-1" onClick={() => router.push('/dashboard')}>

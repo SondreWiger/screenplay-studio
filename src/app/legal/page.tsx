@@ -54,13 +54,13 @@ const legalPages = [
   {
     title: 'Open-Source Kill Switch',
     href: '/legal/opensource-killswitch',
-    description: 'What happens if the project can no longer be maintained ,  open-sourcing, self-hosting, and data portability.',
+    description: 'What happens if the project can no longer be maintained: releasing the code, self-hosting, and your data.',
   },
 ];
 
 const quickFacts = [
   { label: 'Data stored in EU' },
-  { label: 'GDPR compliant' },
+  { label: 'Your GDPR rights apply' },
   { label: 'No AI training on your content' },
   { label: 'You own your scripts' },
 ];
@@ -146,9 +146,8 @@ export default function LegalCenterPage() {
               Northem Development
             </a>
             <p className="mt-1 text-sm text-white/50 leading-relaxed">
-              Screenplay Studio is developed and operated by Northem Development, a Norwegian software
-              development company. All legal obligations, data processing, and service responsibilities
-              described in these documents are held by Northem Development.
+              Screenplay Studio is developed and operated by Northem Development, a small software
+              studio in Larvik, Norway. Northem Development is responsible for what these documents describe.
             </p>
           </div>
           <div className="shrink-0 flex flex-col items-start sm:items-end gap-2">

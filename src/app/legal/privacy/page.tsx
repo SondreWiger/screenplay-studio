@@ -12,7 +12,7 @@ export default function PrivacyPolicyPage() {
         <div className="mb-10">
           <p className="text-xs font-medium text-red-400 uppercase tracking-[0.04em] mb-3">Privacy</p>
           <h1 className="text-3xl font-bold text-white tracking-tight">Privacy Policy</h1>
-          <p className="text-sm text-surface-500 mt-2">Effective: June 24, 2026</p>
+          <p className="text-sm text-surface-500 mt-2">Effective: June 24, 2026. Last updated: December 22, 2026</p>
           <p className="text-xs text-surface-500 mt-1">Previous version: March 18, 2026 ,  <a href="mailto:privacy@screenplaystudio.fun" className="hover:text-red-400 transition-colors">Request prior version</a></p>
         </div>
 
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
           {/* 1. Introduction & Data Controller */}
           <h2 id="introduction" className="scroll-mt-24">1. Introduction &amp; Data Controller</h2>
           <p>
-            Screenplay Studio (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, &quot;the Company&quot;) is developed and operated by <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a Norwegian software development company. We are committed to protecting and respecting your privacy. This Privacy Policy explains how we collect, use, store, share, and protect your personal data when you access or use our website at screenplaystudio.fun, our web application, APIs, and any related services (collectively, &quot;the Service&quot;).
+            Screenplay Studio (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, &quot;the Company&quot;) is developed and operated by <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a software studio based in Larvik, Norway. We are committed to protecting and respecting your privacy. This Privacy Policy explains how we collect, use, store, share, and protect your personal data when you access or use our website at screenplaystudio.fun, our web application, APIs, and any related services (collectively, &quot;the Service&quot;).
           </p>
           <p>
             The data controller responsible for your personal data within the meaning of the EU General Data Protection Regulation (GDPR) and the Norwegian Personal Data Act (Personopplysningsloven) is:

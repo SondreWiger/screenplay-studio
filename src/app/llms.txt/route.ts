@@ -11,7 +11,7 @@ export function GET() {
   const u = siteUrl();
   const body = `# Screenplay Studio
 
-> Free screenwriting software that carries a script all the way to set: a professional screenplay editor with live co-writing, then scene breakdowns, shot lists, shooting schedules and sides for the crew, in one project. Web, plus desktop apps for macOS, Windows and Linux. Made by Northem Development in Oslo, Norway.
+> Free screenwriting software that carries a script all the way to set: a professional screenplay editor with live co-writing, then scene breakdowns, shot lists, shooting schedules and sides for the crew, in one project. Web, plus desktop apps for macOS, Windows and Linux. Made by Northem Development in Larvik, Norway.
 
 Key facts:
 
@@ -21,7 +21,7 @@ Key facts:
 - Industry formatting as you type (Tab and Enter between scene heading, action, character, parenthetical, dialogue, transition), title pages and revision colours.
 - Production: breakdown tagging (cast, props, wardrobe, locations, VFX), shot lists with storyboards, shooting schedule, budget, call sheets and sides sent to the crew for a shoot day.
 - Offline: the desktop app works offline on local files without an account; signed in, edits made offline sync when you reconnect.
-- Pro (USD 29/month or 249/year) is for productions: 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office suite for large shoots. Writing stays free.
+- Pro (USD 249/year) is for productions: 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office suite for large shoots. Writing stays free.
 
 ## Start
 
@@ -48,7 +48,7 @@ ${FREE_TOOLS.map((t) => `- [${t.name}](${u}/tools/${t.slug}): ${t.line}`).join('
 ## Optional
 
 - [About](${u}/about)
-- [Press](${u}/press)
+- [Press](https://northem.group/press)
 - [Northem, the group behind it](https://northem.group)
 `;
   return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });

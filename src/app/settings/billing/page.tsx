@@ -89,7 +89,7 @@ export default function BillingPage() {
                   <p className="text-sm text-surface-400">
                     {subscription.cancel_at_period_end
                       ? <span className="text-amber-400">Cancels on {periodEnd?.toLocaleDateString()}</span>
-                      : <>Renews {periodEnd?.toLocaleDateString()}</>
+                      : <>{subscription.payment_method === 'paypal' ? 'Paid until' : 'Active until'} {periodEnd?.toLocaleDateString()}</>
                     }
                   </p>
                   {subscription.payment_method === 'dev_bypass' && (

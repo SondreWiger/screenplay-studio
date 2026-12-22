@@ -10,7 +10,7 @@ import { moderateUser, sendSystemDM } from '@/lib/moderation';
 // ═══════════════════════════════════════════════════════════════
 
 const ADMIN_UID = process.env.NEXT_PUBLIC_ADMIN_UID || process.env.ADMIN_UID || '';
-const APPEAL_EMAIL = process.env.APPEAL_EMAIL || 'support@screenplaystudio.app';
+const APPEAL_EMAIL = process.env.APPEAL_EMAIL || 'support@screenplaystudio.fun';
 
 async function verifyAdmin(req: NextRequest): Promise<string | null> {
   const authHeader = req.headers.get('authorization');

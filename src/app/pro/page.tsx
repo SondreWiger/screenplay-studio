@@ -54,13 +54,13 @@ const PRO_FEATURES = [
   },
   {
     icon: 'link',
-    title: 'API Access & Webhooks',
-    desc: 'Integrate with your pipeline and automate exports and notifications.',
+    title: 'API access',
+    desc: 'Connect other tools to your projects with a personal token, over MCP.',
   },
   {
     icon: 'bolt',
     title: 'Priority Support',
-    desc: 'Email that actually gets answered — 24-hour response time plus a direct channel for feature requests.',
+    desc: 'Your email goes to the front of the queue. Expect an answer within a few days.',
   },
 ];
 
@@ -246,7 +246,7 @@ export default function ProUpgradePage() {
                 <span className="text-4xl font-bold text-white">${PRO_PRICING.yearly.amount}</span>
                 <span className="text-surface-400 text-sm">/yr</span>
               </div>
-              <p className="text-xs text-surface-500 mb-5">${PRO_PRICING.yearly.per_month.toFixed(2)}/mo, or ${PRO_PRICING.monthly.amount} billed monthly.</p>
+              <p className="text-xs text-surface-500 mb-5">${PRO_PRICING.yearly.per_month.toFixed(2)}/mo, paid once for the year.</p>
               <Button size="sm" className="w-full mb-3" onClick={() => { setCheckoutPlan('pro'); setShowCheckout(true); }}>
                 Get Pro Now
               </Button>

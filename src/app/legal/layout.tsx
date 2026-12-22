@@ -39,7 +39,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
           footer={
             <div className="space-y-1.5 text-[11px]">
               <p className="uppercase tracking-wide text-surface-500">Last updated</p>
-              <p className="text-surface-400">February 2026</p>
+              <p className="text-surface-400">December 2026</p>
               <p className="mt-3 uppercase tracking-wide text-surface-500">Questions?</p>
               <a href="mailto:legal@screenplaystudio.fun" className="text-brand-400 hover:text-brand-300">legal@screenplaystudio.fun</a>
               <p className="mt-4 uppercase tracking-wide text-surface-500">Developed by</p>

@@ -206,7 +206,7 @@ export default function RefLandingPage({ params }: { params: { username: string 
 
       <footer className="relative z-10 border-t py-6 text-center" style={{ borderColor: 'rgba(255,255,255,0.05)' }}>
         <p className="text-[11px] text-white/15 uppercase tracking-[0.04em]">
-          Screenplay Studio · Northem Development · Oslo, Norway
+          Screenplay Studio · Northem Development · Larvik, Norway
         </p>
       </footer>
     </div>

@@ -23,7 +23,7 @@ export const COMPETITORS: Competitor[] = [
   {
     slug: 'final-draft',
     name: 'Final Draft',
-    price: '$249.99 one-time (often on sale), or a yearly Suite subscription',
+    price: '$249.99 one-time (often on sale), or Suite at $16.99/mo or $99.99/yr',
     tagline: 'The industry standard file format, but expensive and stops at the script.',
     pros: [
       'The .fdx file that studios and agencies ask for',
@@ -32,7 +32,7 @@ export const COMPETITORS: Competitor[] = [
       'Decades of page-accurate pagination',
     ],
     cons: [
-      'No free version: $250 to start',
+      'No free version, only a trial',
       'Collaboration needs a hosted session, not a shared link',
       'No shot lists, storyboards, scheduling or budgets',
       'Upgrades between major versions are paid',

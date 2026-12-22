@@ -6,7 +6,6 @@ Free screenwriting and film pre-production software. A professional script edito
 
 > Developed and maintained by [Northem Development](https://northem.no) · Oslo, Norway
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org)
 
@@ -243,7 +242,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution guide, code style, a
 
 ## License
 
-[MIT](LICENSE) — fork it, run it, ship it, share it freely.
+All rights reserved: the source is here to read, not to reuse without permission. See [LICENSE](LICENSE). The desktop core in `desktop/` has its own terms, see [desktop/OPEN-CORE.md](desktop/OPEN-CORE.md).
 
 ---
 

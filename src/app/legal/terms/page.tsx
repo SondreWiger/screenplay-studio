@@ -12,7 +12,7 @@ export default function TermsOfServicePage() {
         <div className="mb-10">
           <p className="text-xs font-medium text-red-400 uppercase tracking-[0.04em] mb-3">Legal Agreement</p>
           <h1 className="text-3xl font-bold text-white tracking-tight">Terms of Service</h1>
-          <p className="text-sm text-surface-500 mt-2">Effective: June 24, 2026</p>
+          <p className="text-sm text-surface-500 mt-2">Effective: June 24, 2026. Last updated: December 22, 2026</p>
         </div>
 
         {/* Table of Contents */}
@@ -55,7 +55,7 @@ export default function TermsOfServicePage() {
           {/* 1. Acceptance of Terms */}
           <h2 id="acceptance" className="scroll-mt-24">1. Acceptance of Terms</h2>
           <p>
-            Welcome to Screenplay Studio (&quot;the Service&quot;, &quot;we&quot;, &quot;us&quot;, &quot;our&quot;), a screenwriting and production planning platform developed and operated by <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a Norwegian software development company (&quot;the Company&quot;, &quot;Northem&quot;). By accessing or using our website at screenplaystudio.fun, our web application, APIs, or any associated services, you (&quot;you&quot;, &quot;the User&quot;, &quot;your&quot;) acknowledge that you have read, understood, and agree to be bound by these Terms of Service (&quot;Terms&quot;, &quot;Agreement&quot;).
+            Welcome to Screenplay Studio (&quot;the Service&quot;, &quot;we&quot;, &quot;us&quot;, &quot;our&quot;), a screenwriting and production planning platform developed and operated by <a href="https://dev.northem.group/" target="_blank" rel="noopener noreferrer">Northem Development</a>, a software studio based in Larvik, Norway (&quot;the Company&quot;, &quot;Northem&quot;). By accessing or using our website at screenplaystudio.fun, our web application, APIs, or any associated services, you (&quot;you&quot;, &quot;the User&quot;, &quot;your&quot;) acknowledge that you have read, understood, and agree to be bound by these Terms of Service (&quot;Terms&quot;, &quot;Agreement&quot;).
           </p>
           <p>
             If you do not agree to these Terms in their entirety, you must immediately cease all use of the Service. Your continued access to or use of the Service following the posting of any changes to these Terms constitutes acceptance of those changes, subject to the notice requirements set forth in Section 25.
@@ -159,30 +159,30 @@ export default function TermsOfServicePage() {
                 </tr>
                 <tr className="border-b border-surface-800">
                   <td className="py-2 pr-4 font-medium text-white">Pro</td>
-                  <td className="py-2 pr-4">$200/year</td>
-                  <td className="py-2">Advanced features, priority support, annual auto-renewal</td>
+                  <td className="py-2 pr-4">$249/year</td>
+                  <td className="py-2">Production features, more storage, and Pro in Cinderra and CastingCall</td>
                 </tr>
                 <tr className="border-b border-surface-800">
                   <td className="py-2 pr-4 font-medium text-white">Per-Production</td>
                   <td className="py-2 pr-4">$100 one-time</td>
-                  <td className="py-2">Pro features for a single project, no recurring charges</td>
+                  <td className="py-2">The Studio tools on a single production, no recurring charges</td>
                 </tr>
                 <tr>
                   <td className="py-2 pr-4 font-medium text-white">Team</td>
-                  <td className="py-2 pr-4">$160/seat/year</td>
-                  <td className="py-2">Multi-seat team plan with centralized billing, annual auto-renewal</td>
+                  <td className="py-2 pr-4">$199/seat/year</td>
+                  <td className="py-2">Pro for each member of a team</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            <strong>Auto-Renewal:</strong> Paid subscriptions with annual billing (Pro and Team plans) automatically renew at the end of each billing period unless cancelled at least 24 hours before the renewal date. You will receive a renewal reminder email at least 14 days before your subscription renews.
+            <strong>Renewal:</strong> Plans bought on our website through PayPal are paid once for the period you choose and do not renew by themselves. When the period ends, your account goes back to the Free tier unless you buy a new one. Plans bought in the App Store or on Google Play renew according to that store&apos;s terms, and you manage them there.
           </p>
           <p>
             <strong>Refund Policy:</strong> You are entitled to a full refund within fourteen (14) days of the initial purchase or renewal of any subscription plan, provided you have not materially used the paid features during that period. Refund requests should be submitted to <a href="mailto:legal@screenplaystudio.fun">legal@screenplaystudio.fun</a>. For Per-Production plans, the 14-day refund window applies from the date of purchase.
           </p>
           <p>
-            <strong>Cancellation:</strong> You may cancel your subscription at any time through your account settings. Upon cancellation, your paid features will remain active until the end of the current billing period. After the billing period expires, your account will revert to the Free tier. No partial refunds are issued for unused portions of a billing period beyond the 14-day refund window.
+            <strong>Cancellation:</strong> A plan bought on our website needs no cancellation, because it ends by itself. Store subscriptions are cancelled in the store where you bought them. In both cases your paid features stay active until the end of the period you have paid for. No partial refunds are issued for unused parts of a period beyond the 14-day refund window.
           </p>
           <p>
             <strong>Price Changes:</strong> We reserve the right to modify subscription prices. Any price changes will be communicated at least thirty (30) days in advance via email and will take effect at the start of your next billing cycle. Continued use of the paid Service after a price change constitutes acceptance of the new pricing. If you do not agree with a price change, you may cancel your subscription before the new price takes effect.
@@ -372,14 +372,14 @@ export default function TermsOfServicePage() {
             the full codebase will be released publicly so that users can continue running the software on their own infrastructure.
           </p>
           <p>
-            To protect against sudden incapacitation (such as a medical emergency) where manual action is impossible, this kill switch is structurally fortified by two mechanisms:
+            The kill switch is started by hand. It is not automatic: there is no inactivity timer, no legal executor and no
+            escrow or prepaid server fund behind it. When it is started, we email every registered user with instructions for
+            exporting their work and running the software themselves.
           </p>
-          <ol className="list-decimal pl-6 space-y-2 mb-4">
-            <li><strong>Automated Dead Man&apos;s Switch:</strong> If the primary administrator account is entirely inactive for 60 consecutive days, an automated protocol will trigger the open-source release.</li>
-            <li><strong>Technical Executor &amp; Escrow:</strong> A designated legal executor holds the technical repository keys and a pre-funded financial escrow. This escrow is strictly earmarked to cover 30 days of server costs, ensuring that even if the developer is incapacitated, the servers will remain online to fulfill the guaranteed 30-day export window.</li>
-          </ol>
           <p>
-            If the kill switch is activated, all registered users will receive a minimum 30-day advance warning via email. During the warning period, users will have full access to all features and data export functionality. The complete source code will be published under an open-source license on GitHub.
+            If we plan to close the Service, we will give at least 30 days&apos; notice by email, with full access to your work and
+            to data export during that time. If something sudden happens to the developer we cannot promise that notice, so keep
+            your own exports of work you cannot afford to lose.
           </p>
           <p>
             Your data remains yours. You can export all content in Fountain, Final Draft, PDF, or JSON format

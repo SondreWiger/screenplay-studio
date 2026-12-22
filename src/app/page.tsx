@@ -19,7 +19,7 @@ export const revalidate = 3600;
 // One list for the visible FAQ and its structured data, so they never drift.
 const FAQS: { q: string; a: string }[] = [
   { q: 'What is Screenplay Studio?', a: 'Screenplay Studio is free screenwriting and film production software. It provides a professional script editor with automatic formatting, real-time collaboration, character bibles, scene breakdowns, shot lists, corkboard planning, production scheduling, and budget tracking — all in one platform.' },
-  { q: 'Is Screenplay Studio really free?', a: 'Yes. The script editor, collaboration, scene planning, shot lists, scheduling, version history, sharing and every export format are free, with no project limits. Pro ($29/month or $249/year) adds 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office tool suite for large shoots.' },
+  { q: 'Is Screenplay Studio really free?', a: 'Yes. The script editor, collaboration, scene planning, shot lists, scheduling, version history, sharing and every export format are free, with no project limits. Pro ($249/year) adds 200 GB of storage, Cinderra Pro and CastingCall Pro; Studio adds a production-office tool suite for large shoots.' },
   { q: 'Does it support real-time collaboration?', a: 'Yes. Multiple people can work on the same script simultaneously. You can see who is editing what, leave inline comments, and stop emailing PDFs back and forth.' },
   { q: 'What script formats are supported?', a: 'The script editor supports screenplays, episodic TV, stage plays, audio dramas, YouTube scripts, TikTok scripts, podcasts, and educational content.' },
   { q: 'Can I plan a full film production?', a: 'Yes. Screenplay Studio covers the full production stack: script writing, character development, scene breakdowns, shot lists, corkboard planning, arc planning, beat sheets, production scheduling, budget tracking, submission tracking, and team role management.' },
@@ -195,12 +195,12 @@ export default async function LandingPage() {
       <div className="relative z-10 border-b border-white/[0.04]">
         <div className="max-w-screen-xl mx-auto px-6 md:px-8 h-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="w-1.5 h-1.5 rounded-full animate-pulse shrink-0" style={{ background: 'rgb(var(--brand-500))' }} />
-            <Mono className="text-white/20">Screenplay Studio</Mono>
+            <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: 'rgb(var(--brand-500))' }} />
+            <Mono className="text-white/45">Screenplay Studio</Mono>
           </div>
           <div className="hidden md:flex items-center gap-6">
-            <Mono className="text-white/15">59°54′N 10°44′E</Mono>
-            <Mono className="text-white/15">Oslo, Norway</Mono>
+            <Mono className="text-white/45">59°03′N 10°02′E</Mono>
+            <Mono className="text-white/45">Larvik, Norway</Mono>
             <SiteVersion />
           </div>
         </div>
@@ -313,13 +313,13 @@ export default async function LandingPage() {
 
             {/* Side annotation column */}
             <div className="absolute right-0 top-4 hidden xl:flex flex-col items-end gap-2 max-w-[180px]">
-              <Mono className="text-white/20 text-right leading-relaxed">
+              <Mono className="text-white/45 text-right leading-relaxed">
                 Free screenwriting<br />
                 software<br />
                 and production suite
               </Mono>
               <div className="w-12 h-px mt-2" style={{ background: 'rgb(var(--brand-500))', opacity: 0.4 }} />
-              <Mono className="text-white/10">2024 — Present</Mono>
+              <Mono className="text-white/45">Northem Development</Mono>
             </div>
           </div>
 
@@ -332,7 +332,7 @@ export default async function LandingPage() {
               </p>
             </div>
             <div className="md:col-span-3 flex flex-col gap-3">
-              <Mono className="text-white/15 mb-1">Includes</Mono>
+              <Mono className="text-white/45 mb-1">Includes</Mono>
               {['Script Editor', 'Live Co-writing', 'Breakdowns', 'Shot Lists', 'Schedules', 'Sides to Set'].map(t => (
                 <div key={t} className="flex items-center gap-2">
                   <div className="w-1 h-1 shrink-0" style={{ background: 'rgb(var(--brand-500))' }} />
@@ -390,7 +390,7 @@ export default async function LandingPage() {
             <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-8 p-8 md:p-12 bg-white/[0.01]">
               <div className="md:col-span-4">
                 <div className="flex items-center gap-3 mb-4">
-                  <Mono className="text-white/20">01.0</Mono>
+                  <Mono className="text-white/45">01.0</Mono>
                   <div className="w-6 h-px bg-white/10" />
                   <Mono className="text-white/45">STATEMENT</Mono>
                 </div>
@@ -409,7 +409,7 @@ export default async function LandingPage() {
                   export format, version history, sharing and collaboration included. Pro adds storage and our sister apps; Studio
                   adds a production-office suite for large shoots. You focus on the page; paying is for when you need more.
                 </p>
-                <div className="flex items-center gap-6 mt-2 font-mono text-[11px] text-white/20">
+                <div className="flex items-center gap-6 mt-2 font-mono text-[11px] text-white/45">
                   <span>NO EXPORT LOCKS</span>
                   <span>NO PROJECT LIMITS</span>
                   <span>YOUR FILES, YOUR FORMATS</span>
@@ -419,8 +419,8 @@ export default async function LandingPage() {
 
             {/* Annotations */}
             <div className="flex justify-between mt-3">
-              <Mono className="text-white/10">fig. 01 — Philosophy slice</Mono>
-              <Mono className="text-white/10">Northem Development · Manifesto</Mono>
+              <Mono className="text-white/45">fig. 01 — Philosophy slice</Mono>
+              <Mono className="text-white/45">Northem Development · Manifesto</Mono>
             </div>
           </div>
         </section>
@@ -433,8 +433,8 @@ export default async function LandingPage() {
             {[
               { num: 'Free', label: 'Forever', sub: 'The whole core product' },
               { num: '40+', label: 'Tools', sub: 'Script to wrap' },
-              { num: '7', label: 'Formats', sub: 'Film · TV · Audio · Stage' },
-              { num: '2024', label: 'Since', sub: 'Actively maintained' },
+              { num: '5', label: 'Export formats', sub: 'FDX · PDF · Fountain · DOCX · HTML' },
+              { num: '3', label: 'Desktop apps', sub: 'Mac · Windows · Linux' },
             ].map((s, i) => (
               <div
                 key={s.label}
@@ -452,7 +452,7 @@ export default async function LandingPage() {
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] block mb-1" style={{ color: 'rgb(var(--brand-500))' }}>
                   {s.label}
                 </span>
-                <span className="text-[11px] text-white/15">{s.sub}</span>
+                <span className="text-[11px] text-white/45">{s.sub}</span>
               </div>
             ))}
           </div>
@@ -463,9 +463,9 @@ export default async function LandingPage() {
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <Reveal>
             <div className="flex items-center gap-4 mb-4">
-              <Mono className="text-white/15">002</Mono>
+              <Mono className="text-white/45">002</Mono>
               <div className="w-8 h-px bg-white/10" />
-              <Mono className="text-white/15">Features</Mono>
+              <Mono className="text-white/45">Features</Mono>
             </div>
             <h2
               className="mb-12 max-w-3xl font-semibold text-white"
@@ -547,9 +547,9 @@ export default async function LandingPage() {
           <Reveal className="mb-12 grid gap-6 md:grid-cols-12">
             <div className="md:col-span-7">
               <div className="flex items-center gap-4 mb-4">
-                <Mono className="text-white/15">003</Mono>
+                <Mono className="text-white/45">003</Mono>
                 <div className="w-8 h-px bg-white/10" />
-                <Mono className="text-white/15">Workflow</Mono>
+                <Mono className="text-white/45">Workflow</Mono>
               </div>
               <h2 className="font-semibold text-white" style={{ fontSize: 'clamp(2.25rem, 5.5vw, 4.5rem)', letterSpacing: '-0.04em', lineHeight: 0.92 }}>
                 FIRST DRAFT<br />TO <span style={{ color: 'rgb(var(--brand-500))' }}>FINAL WRAP.</span>
@@ -585,9 +585,9 @@ export default async function LandingPage() {
         {/* ═══════════════════ TESTIMONIALS ═══════════════ */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">004</Mono>
+            <Mono className="text-white/45">004</Mono>
             <div className="w-8 h-px bg-white/10" />
-            <Mono className="text-white/15">Voices</Mono>
+            <Mono className="text-white/45">Voices</Mono>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-12">
@@ -619,9 +619,9 @@ export default async function LandingPage() {
         {/* ═══════════════════ TOOL MAP ═══════════════════ */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">005</Mono>
+            <Mono className="text-white/45">005</Mono>
             <div className="w-8 h-px bg-white/10" />
-            <Mono className="text-white/15">Stack</Mono>
+            <Mono className="text-white/45">Stack</Mono>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 mb-16">
@@ -640,7 +640,7 @@ export default async function LandingPage() {
                 Thirteen of the tools that cover every stage of film production — from first draft to final wrap.
                 No switching between apps. No exporting between tools. Everything lives in one place.
               </p>
-              <Mono className="text-white/10">Highlights · Oslo · 2026</Mono>
+              <Mono className="text-white/45">Highlights · Larvik · 2026</Mono>
             </div>
           </div>
 
@@ -670,7 +670,7 @@ export default async function LandingPage() {
 
                 {/* Sub */}
                 <div className="col-span-4 md:col-span-5 py-5 px-4 text-right md:text-left">
-                  <span className="text-[11px] text-white/15 font-mono group-hover:text-white/45 transition-colors duration-300">
+                  <span className="text-[11px] text-white/45 font-mono group-hover:text-white/45 transition-colors duration-300">
                     {tool.sub}
                   </span>
                 </div>
@@ -693,7 +693,7 @@ export default async function LandingPage() {
             ].map(tag => (
               <span
                 key={tag}
-                className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-white/15 border border-white/[0.04]
+                className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-white/45 border border-white/[0.04]
                   hover:text-white/50 hover:border-white/10 transition-all duration-300 cursor-default"
               >
                 {tag}
@@ -727,7 +727,7 @@ export default async function LandingPage() {
             <div className="relative z-10 p-10 md:p-16 lg:p-20">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end">
                 <div className="md:col-span-8">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-black/30 block mb-6">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-black/60 block mb-6">
                     Open Studio · Start Now
                   </span>
                   <h2
@@ -754,7 +754,7 @@ export default async function LandingPage() {
                     Create Free Account
                     <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
                   </Link>
-                    <span className="text-[11px] font-mono text-black/25 tracking-wider">
+                    <span className="text-[11px] font-mono text-black/60 tracking-wider">
                       FREE FOREVER · NO CREDIT CARD
                     </span>
                   </>} />
@@ -773,9 +773,9 @@ export default async function LandingPage() {
             from the page to the set. Keep competitor claims factual. */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">006</Mono>
+            <Mono className="text-white/45">006</Mono>
             <div className="w-8 h-px bg-white/10" />
-            <Mono className="text-white/15">Versus</Mono>
+            <Mono className="text-white/45">Versus</Mono>
           </div>
           <h2
             className="font-semibold text-white mb-12"
@@ -787,13 +787,13 @@ export default async function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/[0.04]">
             {[
               { n: '6.1', t: 'Free desktop editors', d: 'Great pages, one writer, one machine. No co-writing, no notes thread, nothing for the crew.', us: 'Free here too, and your co-writer is in the same draft.' },
-              { n: '6.2', t: 'Writing subscriptions', d: 'Final Draft charges $199.99 and up. Arc Studio and WriterDuet charge yearly for collaborators and revisions.', us: 'Co-writing, revisions and every export are free. No project limits.' },
+              { n: '6.2', t: 'Writing subscriptions', d: 'Final Draft lists at $249.99, or $99.99 a year. Arc Studio and WriterDuet charge yearly for collaborators and revisions.', us: 'Co-writing, revisions and every export are free. No project limits.' },
               { n: '6.3', t: 'Spreadsheets for the shoot', d: 'Breakdowns, schedules and sides rebuilt by hand in other apps, out of date by lunch.', us: 'Change the script and the breakdown, schedule and sides follow.' },
             ].map((v) => (
               <div key={v.n} className="bg-[rgb(var(--surface-950))] p-8 md:p-10 flex flex-col gap-4">
-                <Mono className="text-white/25">{v.n}</Mono>
+                <Mono className="text-white/45">{v.n}</Mono>
                 <h3 className="text-[15px] font-bold text-white/80">{v.t}</h3>
-                <p className="text-[13px] text-white/40 leading-[1.9]">{v.d}</p>
+                <p className="text-[13px] text-white/50 leading-[1.9]">{v.d}</p>
                 <p className="text-[13px] leading-[1.9]" style={{ color: 'rgb(var(--brand-500))' }}>{v.us}</p>
               </div>
             ))}
@@ -809,9 +809,9 @@ export default async function LandingPage() {
         {/* ═══════════════════ ABOUT ══════════════════════ */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">007</Mono>
+            <Mono className="text-white/45">007</Mono>
             <div className="w-8 h-px bg-white/10" />
-            <Mono className="text-white/15">Origin</Mono>
+            <Mono className="text-white/45">Origin</Mono>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-start">
@@ -822,14 +822,14 @@ export default async function LandingPage() {
               >
                 BUILT BY<br />
                 <span style={{ color: 'rgb(var(--brand-500))' }}>FILMMAKERS</span><br />
-                IN OSLO.
+                IN LARVIK.
               </h2>
             </div>
             <div className="md:col-span-6 flex flex-col gap-6">
               <p className="text-[13px] text-white/45 leading-[2]">
-                Built and maintained at Northem Development in Oslo, by people who shoot films
-                with it: our own productions run on Screenplay Studio, from first draft to the
-                sides on set. No VC funding, no enterprise roadmap. The tool gets better when
+                The idea is from 2025 and the product you see was built in 2026, at Northem
+                Development in Larvik, Norway. The same group makes short films at Northem
+                Productions. No VC funding, no enterprise roadmap. The tool gets better when
                 people use it and say what is broken.
               </p>
               <GridLine />
@@ -853,9 +853,9 @@ export default async function LandingPage() {
         {/* ═══════════════════ FAQ ════════════════════════ */}
         <section className="max-w-screen-xl mx-auto px-6 md:px-8 py-20 md:py-28">
           <div className="flex items-center gap-4 mb-4">
-            <Mono className="text-white/15">008</Mono>
+            <Mono className="text-white/45">008</Mono>
             <div className="w-8 h-px bg-white/10" />
-            <Mono className="text-white/15">FAQ</Mono>
+            <Mono className="text-white/45">FAQ</Mono>
           </div>
 
           <h2
@@ -897,10 +897,10 @@ export default async function LandingPage() {
               >
                 SS
               </div>
-              <Mono className="text-white/20">Screenplay Studio</Mono>
+              <Mono className="text-white/45">Screenplay Studio</Mono>
             </div>
             <div className="flex items-center gap-4">
-              <Mono className="text-white/10">Professional Film Production Suite</Mono>
+              <Mono className="text-white/45">Professional Film Production Suite</Mono>
               <SiteVersion />
             </div>
           </div>
@@ -922,7 +922,7 @@ export default async function LandingPage() {
                 <a
                   key={href}
                   href={href}
-                  className="text-[11px] font-medium uppercase tracking-[0.04em] text-white/10 hover:text-white/50 transition-colors duration-300"
+                  className="text-[11px] font-medium uppercase tracking-[0.04em] text-white/45 hover:text-white/50 transition-colors duration-300"
                 >
                   {label}
                 </a>
@@ -933,9 +933,9 @@ export default async function LandingPage() {
               target="_blank"
               rel="noopener noreferrer"
               className="text-[11px] uppercase tracking-[0.04em] transition-colors duration-300"
-              style={{ color: 'rgb(var(--brand-500) / 0.5)' }}
+              style={{ color: 'rgb(var(--brand-500) / 0.85)' }}
             >
-              Northem Development ♥ Oslo
+              Northem Development ♥ Larvik
             </a>
           </div>
         </div>

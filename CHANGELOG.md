@@ -2,6 +2,14 @@
 
 ## Unreleased (4.0)
 
+### Only what is true
+- Home, about, referral and legal pages say where and when Screenplay Studio was really made: Larvik, an idea from 2025, built in 2026. Unproven numbers and an invented history are gone
+- Terms: prices match the Pro page, and plans bought with PayPal are described as they work (paid once, no automatic renewal)
+- Kill switch: the terms and policy no longer promise an automatic 60-day timer, a legal executor or an escrow, because none of them exist
+- Pro support: an answer within a few days, not 24 hours
+- Legal pages have proper headings, lists and spacing again (the typography styles they were written for were never installed)
+- Home: small print is readable now, and Final Draft prices are current
+
 ### Desktop apps in Rust
 - New desktop apps for Screenplay Studio, Cinderra and Graphite on Windows, macOS and Linux (`desktop/`, Tauri 2 + Rust), replacing the Electron build over time. A fraction of the download size, native notifications and dock badges, and work that keeps going offline
 - Flow between the three apps: send or drag a scene, character, note or image from one app to another and it lands in that app's own shape, instantly, or when the other app next opens

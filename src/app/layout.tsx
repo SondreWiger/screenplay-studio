@@ -97,7 +97,7 @@ export default function RootLayout({
         url: baseUrl,
         logo: `${baseUrl}/icon`,
         description: 'Professional screenwriting software for writers, filmmakers, and production teams.',
-        foundingDate: '2024',
+        foundingDate: '2026',
         founder: { '@type': 'Person', name: 'Sondre Wiger' },
         parentOrganization: { '@type': 'Organization', name: 'Northem', url: 'https://northem.group' },
       },

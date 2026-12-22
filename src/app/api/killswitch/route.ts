@@ -92,7 +92,7 @@ function buildKillswitchEmail(name: string): { html: string; text: string } {
       </a>
       <br>
       <p style="font-size:11px;color:#52525b;margin-top:8px">
-        Screenplay Studio is MIT-licensed. Fork it, run it, share it freely.
+        The licence is in the repository.
       </p>
     </div>
   </div>
